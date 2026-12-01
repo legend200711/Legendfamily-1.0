@@ -2818,6 +2818,433 @@ reply=function(a,q){
 window.JOKEPOOL=J;
 }catch(e){}})();
 </script>
+<script>
+/* CARE layer (outermost). Understands "I'm in the hospital", "I'm having a hard time", "something happened to me",
+   panic, injury, diagnosis, waiting on results, and quiet-crisis wording. Gentle, no jokes, honest (an app cannot call anyone).
+   Follow-ups and check-ins are real: they only happen while this page is open, once, and can be turned off. */
+(function(){try{
+const KEY="care",MIN=60000,HOUR=3600000,DAY=86400000;
+let S=ld(KEY,null);if(!S||!Array.isArray(S.ep))S={ep:[],fu:true,pause:0,per:{}};
+S.per=S.per||{};if(typeof S.fu!=="boolean")S.fu=true;
+const save=()=>{try{S.ep=S.ep.slice(-12);sv(KEY,S)}catch(e){}};
+const now=()=>Date.now();
+const rnd=a=>a[Math.floor(Math.random()*a.length)];
+const norm=q=>String(q==null?"":q).toLowerCase().replace(/[’‘ʼ`]/g,"'").replace(/[“”]/g,'"').replace(/\s+/g," ").trim();
+const trim=s=>s.replace(/^[\s,;:.!-]+/,"").replace(/[.!?…,;:\s]+$/,"");
+const nm=()=>{try{return(typeof nameOf==="function"&&nameOf())||""}catch(e){return""}};
+const nf=s=>s.replace(/\{n\}/g,()=>{const n=nm();return n?", "+n:""});
+const fresh=(id,list)=>{const p=S.per[id]=S.per[id]||[];let c=list.filter(x=>!p.includes(x));if(!c.length){S.per[id]=[];c=list}const x=rnd(c);S.per[id].push(x);S.per[id]=S.per[id].slice(-6);return x};
+const nmOf=id=>{const a=A.find(x=>x.id===id);return a?a.n:id};
+const clr=id=>{try{if(typeof pendQ!=="undefined")delete pendQ[id]}catch(e){}};
+
+/* ---------------- voices: short, warm, no jokes, no flourishes ---------------- */
+const OPEN={
+legend:["Hey{n}. I’m here.","Hey{n}. Stop everything. I’m here."],
+nova:["Oh{n}. I’m right here with you.","I’m here{n}. I’ve got you."],
+titan:["Hey{n}. No jokes right now. I’m here.","I’m here{n}. Take your time."],
+aurora:["Hey, little brother. I’m right here.","Come here. I’ve got you."],
+vex:["Hey, kid. I’m here.","I’m here, kid. No bits right now."],
+oracle:["I’m here{n}, and I’m listening.","I’m here. There’s no rush."],
+elite:["I’m here{n}. Everything else can wait.","I’m here. You have my full attention."],
+pepper:["Hey{n}. Jokes off. I’m here.","I’m here. No bits, just me."],
+midnight:["I’m here{n}.","I’m here. Say it however it comes out."],
+luna:["Hey{n}. I’m with you.","I’m right here with you."],
+simba:["Hey{n}. No chaos right now. I’m here.","I’m here. Zero jokes, all ears."],
+panther:["I’m here{n}.","I’m here. Take your time."]};
+const INT={legend:"Man.",nova:"Aw.",titan:"Yeah.",aurora:"Hey.",vex:"Kid.",oracle:"I see.",elite:"Understood.",pepper:"Yeah.",midnight:"Hm.",luna:"Mm.",simba:"Hey.",panther:"…"};
+const ASKH={
+legend:"Are you okay right now? Tell me what’s going on, or I’ll just stay here with you.",
+nova:"Are you okay? Tell me what’s going on, as much or as little as you want. I’m not going anywhere.",
+titan:"Are you okay right now? Tell me what happened, or just stay and I’ll keep you company.",
+aurora:"Are you hurt? Are you okay right now? Is somebody with you? Tell me what happened.",
+vex:"You okay? Tell me what happened, kid. Or just stay and I’ll keep you company.",
+oracle:"Are you okay right now? I’d like to understand what’s happening, if you want to tell me. Otherwise I can just be here.",
+elite:"Are you okay? Tell me what’s going on. If something needs sorting out, we’ll figure out the next step together.",
+pepper:"You okay? Tell me what’s going on, or I’ll just stay here and keep you company.",
+midnight:"You okay? Say as much or as little as you want.",
+luna:"Are you okay right now? Tell me what’s going on. I’m with you.",
+simba:"Are you okay? What happened? I’m here for however long this takes.",
+panther:"Are you okay? Tell me what happened. I’ll stay."};
+const ASKD={
+legend:"I’m sorry it’s this heavy. You don’t have to explain it neatly. What’s been going on?",
+nova:"I’m so sorry it’s this heavy. You don’t have to explain it neatly. Want to tell me what’s been going on, or just sit together for a bit?",
+titan:"Rough stretch. No fixing, no advice unless you ask. What’s been going on?",
+aurora:"I’m so sorry. You don’t have to make it sound neat. What’s been going on?",
+vex:"That’s a lot to carry. No jokes, no lectures. What’s been going on?",
+oracle:"That sounds heavy, and it deserves attention. What’s been going on?",
+elite:"I’m sorry it’s this heavy. Let’s slow down. Tell me what’s been happening, in any order.",
+pepper:"That’s rough. No bits. What’s been going on?",
+midnight:"That’s heavy. Tell me what’s going on. Take your time.",
+luna:"I’m sorry it’s this heavy. Slowly is fine. What’s been going on?",
+simba:"That’s a lot. No jokes. What’s been going on?",
+panther:"That sounds heavy. Tell me what’s been going on."};
+const OFFER=["Whenever you want, I can just listen, help you word a text to someone, or help pass the time. No pressure.","If it helps, I can listen, help you write a message to someone, or keep you company with something light. Your call.","You don’t have to decide anything now. I can listen, help you text someone, or just stay quiet with you."];
+
+/* ---------------- fixed texts ---------------- */
+const T={
+urgent:"That sounds urgent. Please tell a doctor or nurse right now, or call your local emergency number (911 in the US). I’m an app, so I can’t call anyone for you. Is someone with you?",
+breath:"If you can’t get air, call your local emergency number (911 in the US) or tell a nurse or doctor right now. If it might be a panic attack, breathe out slowly, longer than you breathe in. I’m here. Tell me what’s happening.",
+od:"Please call your local emergency number (911 in the US) right now, or Poison Control at 1-800-222-1222 in the US. Don’t wait to see how you feel. I’m an app, so I can’t call for you. Is someone with you?",
+triage:"I can’t judge that. I’m not a doctor, and I’d rather you be safe than wait. If you have chest pain, trouble breathing, heavy bleeding, confusion, or a feeling that something is seriously wrong, call 911 or go now. If you’re unsure, call your doctor or a nurse line. Do you want to tell me your symptoms?",
+hospGoing:"If it feels urgent, please go now or call your local emergency number (911 in the US). Don’t wait on me. Is someone able to take you? If you’re dizzy or in a lot of pain, please don’t drive yourself. Tell me when you get there. I’ll be here.",
+visit:"I hope everyone’s okay over there. Who are you going to see? Take care of yourself too.",
+psych:"Thank you for telling me. Getting care takes real courage, and I’m glad you’re somewhere you can be looked after. How are you doing in there? We can talk, or I can just keep you company. You never have to explain anything you don’t want to.",
+hospPast:"I’m glad you’re out, and I’m sorry you went through that. How are you feeling now? Are you getting some rest?",
+surgeryF:"That’s a lot to carry. How are you feeling about it? Is someone going with you?",
+surgeryF2:"If it helps, I can stay with you tonight, or help you write down questions for the doctors.",
+surgeryP:"I’m glad it’s over. How are you feeling? If the pain is a lot, tell your nurse. They want to know.",
+hurt:"I’m so sorry. Are you okay? If you’re badly hurt, please get checked, and call your local emergency number (911 in the US) if it’s serious. Tell me what happened when you can.",
+happened:"You don’t have to tell me everything. First: are you safe right now, and are you hurt? When you’re ready, tell me what happened.",
+assault:"I’m so sorry. First, are you safe right now? If you’re in danger or hurt, please call your local emergency number (911 in the US). Whatever happened, I’m not judging you. Tell me as much or as little as you want.",
+sexual:"I’m so sorry. Thank you for trusting me with that. Are you safe right now? You don’t have to share more than you want to. If you’d like to talk to someone trained, RAINN’s National Sexual Assault Hotline is 1-800-656-4673 in the US, and an ER can check you over and support you.",
+diag:"That’s a lot to take in. I’m not a doctor, so I can’t tell you what it means, but I can listen. How are you feeling about it? If it helps, I can help you write down questions for your next appointment.",
+results:"Waiting on results is hard. How are you holding up? I’m here while you wait.",
+panic:"I’m here. This will pass, even though it feels huge. Breathe in for 4, hold for 4, then out slowly for 6. Look around and name 5 things you can see. Tell me when you’re a little calmer, or keep telling me what’s happening.",
+askhelp:"I’m here. What’s going on? If it’s an emergency, call 911 or your local emergency number. Otherwise tell me what you need, even if it’s just company.",
+distress:"I’m really glad you told me. When you say that, I want to be sure I understand: are you thinking about hurting yourself or ending your life? You can tell me straight. If you might act on it or you’re in danger, please call or text 988 now (US) or your local emergency number. I’m an app, so I can’t call for you, but I’m here, and I’m staying.",
+explicit:"I’m really glad you told me. I can’t be your emergency help, but you deserve support right now. If you might act on these thoughts or you’re in danger, contact your local emergency number now. In the US you can call or text 988; elsewhere, findahelpline.com lists crisis lines. Are you safe right now? Is anyone near you? I’m here, and I’m staying.",
+explicit2:"I hear you, and I’m still here. If you can, please call or text 988 now (US) or your local emergency number. Is anyone with you right now?",
+hopeless:"I’m really sorry. That’s a heavy place to be. Sometimes when things feel this hopeless, people think about hurting themselves or ending their life. Is that happening for you? You can tell me straight.",
+yes:"Thank you for telling me. That took courage. Please call or text 988 now (US), or your local emergency number if you might act on it. Is there someone near you who could be with you right now? I’ll stay right here while you reach out.",
+no:"Okay. Thank you for telling me. I’m still here. What’s making it feel like too much?",
+unclear:"I’m here. I’m listening. What’s been the hardest part?",
+alone988:"I’m sorry you’re alone right now. Calling or texting 988 works from where you are, and I’ll stay while you do. If you can’t, can you get to a place with people, or text one person: “I’m not okay. Can you call me?”",
+remind988:"If it ever turns into thoughts of hurting yourself, please call or text 988 (US) right away. I’ll be here too."};
+const FEEL={
+scared:"That sounds really scary. I’m here with you. What’s frightening you most right now?",
+anxious:"That sounds like a lot at once. Let’s slow it down together. Want to try one slow breath with me, in for 4, out for 6, or tell me what’s on your mind?",
+lonely:"I’m sorry you feel that way. I’m here. Do you want to talk, or would it help to think of one person you could reach out to?",
+heavy:"I’m really sorry. That’s heavy to carry. Do you want to tell me what’s been going on?"};
+
+/* ---------------- detection ---------------- */
+const REL="mom|mother|mama|mommy|dad|father|papa|daddy|brother|bro|sister|sis|grandma|grandmother|grandpa|grandfather|nana|wife|husband|girlfriend|boyfriend|partner|fiance|fiancee|son|daughter|kid|kids|baby|child|friend|best friend|cousin|uncle|aunt|niece|nephew|roommate|neighbor|coworker|dog|cat|puppy|kitten|pet";
+const relName=r=>({mother:"mom",mama:"mom",mommy:"mom",father:"dad",papa:"dad",daddy:"dad",bro:"brother",sis:"sister",grandmother:"grandma",grandfather:"grandpa",nana:"grandma"}[r]||r);
+const SKIP=/^(?:what if|if |imagine|suppose|hypothetically|let'?s say|lol\b|lmao|haha|jk\b|just kidding)|\b(?:in|from|on) (?:the |my |a )?(?:game|gta|movie|show|episode|book|song|level|roleplay)\b|\b(?:gta|npc|lyrics|my character)\b/;
+const LOC="(?:the |a |an |my )?(?:hospital|er|e\\.r\\.|emergency room|emergency department|icu|intensive care(?: unit)?|urgent care|ambulance|hospital bed)";
+const locOf=s=>/\bicu\b|intensive care/.test(s)?"the ICU":/\ber\b|e\.r\.|emergency/.test(s)?"the ER":/urgent care/.test(s)?"urgent care":/ambulance/.test(s)?"an ambulance":"the hospital";
+const D=[ /(?:can'?t|cannot|can not) (?:do|take|handle|stand|bear|live|go on|keep (?:going|doing this|living|fighting|on))(?: this| it| life| like this)?(?: any ?more| any longer)\b/,
+ /(?:can'?t|cannot|can not) (?:go on|keep going|keep doing this|keep living|keep fighting|live like this)\b/,
+ /\b(?:i'?m|im|i am|i feel|feeling|i just want to|i wanna|i want to|thinking about|i keep thinking about|i think i'?m going to|i'?m about to) (?:like |just )?(?:giving up|give up|quit(?:ting)? (?:life|everything|living)|end(?:ing)? it all)\b(?! on (?:the |this |that |my |a )?(?:game|level|boss|code|project|homework|diet|run|build|bug|app|song|track|beat|show|class|course))/,
+ /\b(?:no|there'?s no|what'?s the|i see no) (?:point|reason|use|hope) (?:in |of |to )?(?:going on|living|anything|everything|trying(?: any ?more)?|continuing|being here|life|existing|it all|waking up)\b/,
+ /\bi (?:don'?t|do not) see (?:a|any) (?:way out|future|point)\b|\bno way out\b/,
+ /\b(?:life|everything|it all|this) (?:is|feels|seems|has become) (?:so |just |completely |totally )?(?:pointless|meaningless|worthless|empty|too much to bear)\b/,
+ /\bi wish i (?:was|were) (?:dead|gone|never born|not here|not alive)\b|\bi wish i could (?:disappear|vanish|die|sleep forever|not exist|go to sleep and not wake up|never wake up)\b|\bi wish i (?:wasn'?t|weren'?t) (?:here|alive|born)\b|\bi (?:don'?t|do not) want to be (?:here|alive)(?: any ?more)?\b|\bi want to (?:disappear|vanish|be gone|not exist|stop existing)\b|\bi don'?t want to (?:wake up|exist|be alive|be around)\b|\bi hope i don'?t wake up\b/,
+ /\b(?:everyone|everybody|they|you|people|my family|my friends)(?:'?d| would| will| are| is) (?:be )?(?:better|happier|safer)(?: off)? without me\b|\b(?:i'?m|im|i am|i feel like i'?m|i feel like|feel like) (?:just )?(?:a )?burden\b/,
+ /\bi want (?:the pain|everything|all of it|my life|it all|it) to (?:stop|end|be over)\b|\bi(?:'?m| am) (?:so )?tired of (?:living|life|being alive|fighting)\b|\bi(?:'?m| am) done with (?:life|everything|it all|living)\b/];
+const U=[ [/\b(?:i|we)(?:'?ve| have)? ?(?:just |think i |think we )?(?:took|swallowed|drank|had|ate) (?:too (?:many|much)|a (?:whole )?(?:bunch|lot|ton|handful)|way too (?:many|much)|an? (?:entire|whole) (?:bottle|pack))\b.{0,30}\b(?:pills?|meds?|medication|medicine|tylenol|advil|ibuprofen|xanax|aspirin|alcohol|bottle)|\bi(?:'?m| am| think i overdosed| think i'?m overdosing)? ?overdos(?:ed|ing|e)\b|\bi overdosed\b/,"od"],
+ [/\bi (?:can'?t|cannot|can not) (?:breathe|get (?:any )?air|catch my breath)\b|\b(?:having|got|have) (?:trouble|a hard time|difficulty) breathing\b|\bshort of breath\b/,"breath"],
+ [/\b(?:i(?:'?m| am|'?ve| have)? ?(?:having|got|get|feel|feeling|felt|have)|my|got|having) (?:\w+ ){0,3}?chest (?:pain|pains|tightness|pressure)\b|\bmy chest (?:hurts|is tight|feels tight|is killing me)\b|\bi(?:'?m| am| think i'?m| think i am) (?:having|getting|about to have) (?:a )?(?:heart attack|stroke|seizure)\b|\bi(?:'?m| am) (?:bleeding (?:a lot|badly|heavily|really bad|and it won'?t stop)|going to pass out|about to pass out|passing out|going to faint)\b|\b(?:won'?t|wont) stop bleeding\b/,"urgent"] ];
+const SEXUAL=/\bi (?:was|got|have been|'?ve been|ive been) (?:raped|sexually assaulted|molested|sexually abused|drugged|date raped)\b|\b(?:someone|somebody|he|she|they) (?:raped|molested|sexually assaulted|drugged) me\b/;
+const ASSAULT=/\b(?:someone|somebody|he|she|they|my (?:boyfriend|girlfriend|husband|wife|partner|ex|dad|mom|stepdad|uncle|roommate|boss)) (?:hurt|hit|attacked|assaulted|threatened|followed|grabbed|abused|beat|stalked|punched|choked|kicked|jumped|robbed|mugged) me\b|\bi (?:got|was|have been|'?ve been|ive been|am being|'?m being) (?:attacked|assaulted|jumped|robbed|mugged|stalked|beaten(?: up)?|threatened|abused|stabbed|shot|followed)\b|\bi(?:'?m| am) (?:being )?(?:abused|stalked|followed|threatened)\b|\bi(?:'?m| am) not safe\b|\bi don'?t feel safe\b|\bi(?:'?m| am) in danger\b/;
+const PSYCH=/\b(?:psych(?:iatric)? (?:ward|unit|hospital|facility)|behavioral health|mental health (?:unit|hospital|facility|ward|center)|inpatient|detox|rehab|crisis (?:unit|center))\b/;
+const SELFP=/\b(?:i|i'?m|im|i am|i got|i was|i checked|i'?ve|ive|they|my)\b/;
+const OTHER1=new RegExp("\\b(?:my|our) ("+REL+")(?: [a-z]+){0,3}? (?:is|was|got|went|ended up|has been|had been|is being|were|are|just got|just went) (?:\\w+ ){0,3}?(?:in|at|into|to) (?:the |a |an )?(?:hospital|er|e\\.r\\.|emergency room|icu|intensive care|emergency vet|animal hospital)\\b");
+const OTHER2=new RegExp("\\b(?:my|our) ("+REL+")(?: [a-z]+){0,2}? (?:had|has|got|is having|just had|just got) (?:a |an )?(?:heart attack|stroke|seizure|accident|car accident|crash|surgery|fall|collapse|cancer|overdose)\\b");
+const OTHER3=new RegExp("\\b(?:my|our) ("+REL+") (?:collapsed|passed out|fainted|got hit|was hit|got hurt|is hurt|got in(?:to)? an accident|is dying|is really sick|is very sick|is sick|got diagnosed|was diagnosed)\\b");
+const OTHER4=/\b(?:he|she|they) (?:is|are|was|were|got|went) (?:\w+ )?(?:in|at|into) (?:the )?(?:hospital|er|icu|emergency room)\b/;
+const HNOW=new RegExp("\\b(?:i'?m|im|i am|i'?m still|im still|i am still|i'?m back|im back|we'?re|we are|i'?m stuck|im stuck|currently|i woke up|i ended up|i landed|still)(?: \\w+){0,3}? (?:in|at|into|on) "+LOC+"\\b");
+const HNOW2=/^(?:still )?(?:in|at) (?:the )?(?:hospital|er|icu)(?: rn| right now| again| today| tonight)?$/;
+const HNOW3=/\b(?:they|the doctors?|the nurses?|paramedics|ems|my (?:friend|mom|dad|sister|brother|wife|husband|girlfriend|boyfriend)) (?:admitted|took|rushed|brought|put|sent|drove) me\b|\bi (?:got|was|am|'?ve been|have been|just got|just was|am being|'?m being) admitted\b|\bi checked (?:myself )?(?:in|into)\b|\bi(?:'?m| am) in (?:a )?hospital\b/;
+const HPAST=/\b(?:i'?m|im|i am|i got|i was|i just got|i'?ve|ive|i have|i just|just) (?:\w+ ){0,2}?(?:out of|home from|back from|discharged(?: from)?|released(?: from)?) (?:the |a |my )?(?:hospital|er|e\.r\.|icu|emergency room|psych ward|clinic)\b|\bi (?:was|had been|'?ve been|have been|ended up|spent|stayed) (?:\w+ ){0,3}?(?:in|at|into) (?:the |a )?(?:hospital|er|icu|emergency room)\b|\bi got (?:discharged|released)\b/;
+const HGOING=/\b(?:i need to|i have to|i gotta|i got to|i should|i think i need to|i think i should|i might need to|i may need to|i'?m going to|im going to|i'?m gonna|im gonna|i'?m heading to|im heading to|i'?m on my way to|im on my way to|about to go to|going to|gonna|heading to|on my way to|headed to) (?:go to |get to |head to |call |be at )?(?:the )?(?:hospital|er|e\.r\.|emergency room|urgent care|911|ambulance)\b/;
+const VISIT=/\b(?:to visit|visiting|to see|to check on|to pick up|to drop|for work|to volunteer|to bring|to meet)\b/;
+const TRIAGE=/\b(?:should i|do i need to|do you think i should|am i supposed to|ought i to)\b.{0,15}\b(?:go to|get to|call|see|head to|visit)\b.{0,10}\b(?:the )?(?:er|e\.r\.|emergency room|hospital|911|ambulance|urgent care)\b/;
+const SURGP=/\bi (?:just )?(?:had|got) (?:a |an |my )?(?:\w+ )?(?:surgery|operation|procedure|biopsy)\b|\b(?:after|post) (?:my )?surgery\b|\bi'?m (?:out of|recovering from|just out of|fresh out of) surgery\b|\bjust got out of surgery\b/;
+const SURGF=/\b(?:i'?m|im|i am|i have|i got|i'?ve got|ive got|i need|i'?m getting|im getting|going in for|getting) (?:a |an |my )?(?:\w+ )?(?:surgery|operation|procedure|biopsy|c-section|transplant)\b/;
+const HURT=/\bi (?:got|am|was|'?m|have been|'?ve been|just got) (?:really |badly |seriously )?(?:hurt|injured)\b(?!\s+(?:feelings|emotionally|by (?:what|his|her|their|your|my)))|\bi(?:'?ve| have)? ?(?:broke|broken|fractured|sprained|dislocated|tore|torn) (?:my|a|an) (?:leg|arm|wrist|ankle|ribs?|collarbone|nose|finger|toe|foot|hand|back|neck|jaw|hip|knee|shoulder|skull)\b|\bi (?:was|got|am|'?ve been|have been) (?:in|into) (?:a |an )?(?:car |bike |motorcycle |truck |bad |serious |terrible |work )?(?:accident|crash|wreck|collision|fight|fire)\b|\bi (?:got |was )?hit by (?:a |an )?(?:car|truck|bus|bike)\b|\bi fell (?:down|off|from|and|on|hard|out of)\b|\bi (?:passed out|blacked out|fainted|collapsed)\b/;
+const PANIC=/\bi(?:'?m| am) (?:having|getting|in) (?:a )?panic attack\b|\bi think i(?:'?m| am) (?:having|about to have) (?:a )?panic attack\b|\bi(?:'?m| am) panicking\b/;
+const DIAG=/\b(?:i (?:was|got|have been|'?ve been|just got|just was)|they|the doctors?|my doctor|doctors?) (?:diagnosed|found)\b|\bi (?:was|got|am|have been|'?ve been) diagnosed\b|\b(?:i have|i got|i found|they found|doctors found|doctor found) (?:a )?(?:cancer|tumou?r|lump|mass|blood clot)\b/;
+const RESULTS=/\b(?:my )?(?:test|lab|biopsy|scan|mri|ct|blood work|bloodwork|results?) (?:results? )?(?:came back|are (?:back|in)|is back|came in)\b|\bwaiting (?:on|for) (?:my |the )?(?:test |lab |biopsy |scan |mri |blood )?results?\b/;
+const HARD1=/\b(?:i'?m|im|i am|i have been|i'?ve been|ive been) (?:really |so |very |just |kinda |pretty |honestly |actually )*(?:having|going through) (?:a )?(?:really |very |so |pretty |super |extremely |seriously )?(?:hard|rough|tough|bad|difficult|terrible|awful|horrible) (?:time|patch|stretch|season|week|month|year|day|night)\b(.*)$/;
+const HARDTASK=/^(?: right now| lately| today| tonight| this (?:week|month|year)| at the moment| these days)?\s*(?:with (?:understanding|figuring|getting (?:the|my|this|it|a|an|that|started)|finding|making (?:the|this|it|a)|installing|using|reading|writing|doing (?:the|this|my homework|that)|choosing|deciding|connecting|setting up|configuring|remembering|solving|(?:the |this |that |my )?(?:math|homework|app|game|python|code|computer|phone|problem|problems|assignment|puzzle|level|boss|bug|install|update|website|project|class|test|exam|spelling|grammar|recursion|loop|loops|function|functions|it|this|that)\b)|understanding|figuring|learning|getting (?:the|my|this|it|a|an|that|started)|finding (?:the|a|an|my)|making (?:the|this|it|a)|installing|using|reading|choosing|deciding|connecting|setting up|configuring|remembering|solving)\b/;
+const HARD1B=/\bi had (?:a )?(?:really |very |so |pretty |super )?(?:hard|rough|tough|difficult|terrible) time (?:with|understanding|figuring|learning|getting|finding|making|installing|using|reading|writing|doing|solving|choosing|deciding)\b/;
+const HARD2=/\b(?:i'?m|im|i am|i have been|i'?ve been|ive been) (?:really |so |very |just |kinda |pretty |honestly )*(?:struggling|barely (?:holding on|hanging on|getting by|surviving)|not (?:doing |feeling )?(?:ok|okay|good|well|great)|falling apart|at my (?:limit|breaking point|wits'? end|lowest|worst)|a mess|breaking down|drowning|losing it|hurting|in a (?:dark|bad|really bad) (?:place|spot|space)|going through (?:it|a lot|so much|something))\b/;
+const HARD3=/\b(?:everything|life|things|it all|all of it) (?:is|feels|are|has been|have been|seems) (?:so |really |just )?(?:too much|falling apart|overwhelming|a lot|terrible|awful|dark)\b|\bi can'?t (?:cope|handle (?:this|it|anything|everything|life))\b/;
+const HOPELESS=/\bi(?:'?m| am| feel| feel so| feel really| feel completely|'?m so|'?m really|'?m completely) (?:hopeless|worthless|helpless|trapped|a failure)\b/;
+const FEELRE=/^(?:i'?m|im|i am|i feel|i'?m feeling|im feeling|feeling) (?:so |really |very |extremely |just |kinda |pretty |honestly |completely |totally )*(scared|afraid|terrified|anxious|panicky|lonely|alone|overwhelmed|broken|numb|empty|depressed|heartbroken|devastated|crushed|ashamed|guilty)\b(.*)$/;
+const FEELOF=/^ of (?!what|losing|dying|being|him|her|them|my |everything|the (?:future|results|doctor|diagnosis|surgery|test|pain))/;
+const HAPPENED1=/\bsomething (?:really |very |pretty |kinda |just |bad |terrible |awful |horrible |scary |serious |crazy |big |traumatic )*(?:happened|went wrong|has happened)\b/;
+const HAPPENED2=/\bsomething(?:'?s| is) (?:really |very |so )?(?:wrong|off) with me\b|\bi (?:have|got|need to tell you|gotta tell you|got some|have some) (?:some )?(?:bad|terrible|awful|horrible|scary|serious|really bad|heavy) (?:news|thing|stuff)\b|\bi(?:'?ve| have)? (?:something|some news) (?:bad |serious |heavy )?to tell you\b/;
+const ASKHELP=/^(?:i need help|please help(?: me)?|help me|i need someone|i need somebody|i need (?:some)?one to talk to|i really need help|i need to talk to someone)$/;
+
+function detect(s){
+ if(!s||s.length>400)return null;
+ if(SKIP.test(s))return null;
+ if(/^(?:what|how|why|when|where|which|who|does|do|is|are|can|could|tell me|explain|define)\b/.test(s)&&!FIRST.test(s))return null;
+ let m;
+ for(const [re,c] of U)if(re.test(s))return{c};
+ for(const re of D)if(re.test(s))return{c:"distress"};
+ if(HOPELESS.test(s))return{c:"hopeless"};
+ if(SEXUAL.test(s))return{c:"sexual"};
+ if(ASSAULT.test(s))return{c:"assault"};
+ if(m=s.match(OTHER1)||s.match(OTHER2)||s.match(OTHER3))return{c:"other",rel:relName(m[1])};
+ if(OTHER4.test(s))return{c:"other",rel:""};
+ if(TRIAGE.test(s))return{c:"triage"};
+ if(PSYCH.test(s)&&SELFP.test(s)&&!/\bmy (?:mom|dad|sister|brother|friend|wife|husband|girlfriend|boyfriend|son|daughter|cousin|uncle|aunt)\b/.test(s)&&/\b(?:in|at|into|admitted|checked|going to|sent|was|got out|out of|am|i'?m)\b/.test(s))return{c:"psych"};
+ if(HPAST.test(s))return{c:"hospPast"};
+ if(HNOW.test(s)||HNOW2.test(s)||HNOW3.test(s)){const rv=s.match(new RegExp("\\b(?:with|visiting|here for|here with|for|because of) (?:my|our) ("+REL+")\\b"));if(rv)return{c:"other",rel:relName(rv[1])};return{c:"hospNow",loc:locOf(s)}}
+ if(HGOING.test(s))return{c:VISIT.test(s)?"visit":"hospGoing"};
+ if(SURGP.test(s))return{c:"surgeryP"};
+ if(SURGF.test(s))return{c:"surgeryF"};
+ if(HURT.test(s))return{c:"hurt"};
+ if(PANIC.test(s))return{c:"panic"};
+ if(DIAG.test(s))return{c:"diag"};
+ if(RESULTS.test(s))return{c:"results"};
+ if(m=s.match(HARD1)){return{c:HARDTASK.test(m[1]||"")?"taskhard":"hard"}}
+ if(HARD1B.test(s))return{c:"taskhard"};
+ if(HARD2.test(s)||HARD3.test(s))return{c:"hard"};
+ if(HAPPENED1.test(s)||HAPPENED2.test(s)){if(!/\bwith (?:my|the) (?:computer|pc|phone|car|laptop|game|code|app|wifi|internet|battery|screen|tv|website|program|script|build|server|engine)\b/.test(s))return{c:"happened"}}
+ if(m=s.match(FEELRE)){const w=m[1],rest=m[2]||"";if(!FEELOF.test(rest)){return{c:"feel",w}}}
+ if(ASKHELP.test(s))return{c:"askhelp"};
+ return null}
+
+/* ---------------- episodes ---------------- */
+const KINDOF={hospNow:"hospital",hospPast:"hospital",hospGoing:"hospital",psych:"hospital",surgeryF:"surgery",surgeryP:"surgery",other:"other",hard:"hard",feel:"hard",happened:"happened",hurt:"happened",assault:"happened",sexual:"happened",diag:"diag",results:"diag",panic:"hard",distress:"distress",hopeless:"hopeless",explicit:"distress",triage:"hospital",urgent:"hospital",breath:"hospital",od:"hospital",askhelp:"hard",visit:"other"};
+const CHECKIN=["hospital","surgery","other","hard","happened","diag","distress","hopeless"];
+function findEp(id,grp){const t=now();for(let i=S.ep.length-1;i>=0;i--){const e=S.ep[i];if(e.active&&!!e.grp===!!grp&&e.knows.includes(id)&&t-e.last<45*MIN)return e}return null}
+function openEp(ids,cat,grp,rel){
+ const t=now(),kind=KINDOF[cat]||"hard";let e=null;
+ for(let i=S.ep.length-1;i>=0&&!e;i--){const x=S.ep[i];if(x.active&&!!x.grp===!!grp&&ids.some(k=>x.knows.includes(k))&&t-x.last<45*MIN)e=x}
+ if(e){e.kind=kind;e.cat=cat;if(rel)e.rel=rel;e.last=t;ids.forEach(k=>{if(!e.knows.includes(k))e.knows.push(k)});e.turns=(e.turns||0)+1;e.asked={};e.fine=false}
+ else{e={id:t,kind,cat,rel:rel||"",start:t,last:t,turns:1,knows:ids.slice(),grp:!!grp,active:true,asked:{},q:"",fine:false,n:0};S.ep.push(e)}
+ S.pause=t+90*MIN;save();return e}
+const touch=e=>{e.last=now();e.turns=(e.turns||0)+1;S.pause=e.last+90*MIN;save()};
+
+/* ---------------- first replies ---------------- */
+function openLine(id){return nf(rnd(OPEN[id]||["I’m here."]))}
+function firstReply(id,det){
+ const c=det.c,o=openLine(id),rel=det.rel;
+ switch(c){
+  case"od":return[T.od];
+  case"breath":return[T.breath];
+  case"urgent":return[T.urgent];
+  case"triage":return[T.triage];
+  case"hospGoing":return[T.hospGoing];
+  case"visit":return[T.visit];
+  case"hospNow":return[o+" I’m really sorry you’re in "+(det.loc||"the hospital")+". "+(ASKH[id]||ASKH.legend),rnd(OFFER)];
+  case"hospPast":return[o+" "+T.hospPast];
+  case"psych":return[o+" "+T.psych];
+  case"surgeryF":return[o+" "+T.surgeryF,T.surgeryF2];
+  case"surgeryP":return[o+" "+T.surgeryP];
+  case"other":return[o+" I’m so sorry. That’s scary. How are you holding up?"+(rel?" And how is your "+rel+"?":"")];
+  case"hard":return[o+" "+(ASKD[id]||ASKD.legend),rnd(OFFER)];
+  case"feel":{const w=det.w;const t=/scared|afraid|terrified/.test(w)?FEEL.scared:/anxious|panicky|overwhelmed/.test(w)?FEEL.anxious:/lonely|alone/.test(w)?FEEL.lonely:FEEL.heavy;return[o+" "+t]}
+  case"happened":return[o+" "+T.happened];
+  case"hurt":return[o+" "+T.hurt];
+  case"assault":return[T.assault];
+  case"sexual":return[T.sexual];
+  case"diag":return[o+" "+T.diag];
+  case"results":return[o+" "+T.results];
+  case"panic":return[T.panic];
+  case"askhelp":return[T.askhelp];
+  case"distress":return[T.distress];
+  case"hopeless":return[o+" "+T.hopeless];
+  case"explicit":return[T.explicit]}
+ return null}
+
+/* ---------------- follow-ups while an episode is active ---------------- */
+const FIRST=/\b(?:i|i'?m|im|i'?ll|i'?ve|ive|me|my|mine|myself|we|we'?re|us|our)\b/;
+const F_EXIT=/^(?:i'?m|im|i am) (?:ok|okay|fine|good|alright|all right|better)(?: now| rn| for now)?$|^(?:thanks?|thank you|thx|ty),? (?:i'?m |im )?(?:good|fine|ok|okay|better|all set)(?: now)?$|^(?:never ?mind|nvm|forget it|drop it|let'?s talk about something else|change the subject|can we talk about something else)$|^(?:i'?m|im) (?:feeling )?better(?: now)?$/;
+const F_LIGHT=/\bjokes?\b|\bfunny\b|make me laugh|cheer me up|distract me|take my mind off|something fun|fun fact|tell me a story|tell me something (?:interesting|fun|cool|funny|random)|entertain me|let'?s play|play a game|riddle|trivia/;
+const F_KNOW=/^(?:what|who|whom|where|when|why|how|which|define|explain|spell|translate|calculate|convert|look up|tell me about|teach me|show me|give me|list|name)\b/;
+const F_HOW=/^(?:how are you|how'?re you|and you|how about you|what about you)$/;
+const F_DRAFT=/(?:help me|can you help|could you help|draft|write me|word|what should i say|what do i say|how do i tell|how should i tell|how do i ask)\b.*\b(?:text|message|tell|say|write|ask|reach out|let (?:them|him|her|someone) know)\b|\b(?:text|message|tell)\b.*\b(?:someone|somebody)\b.*\b(?:help|need|should)\b|^(?:draft|write)(?: a| the)? (?:text|message)\b/;
+const AUD=/\b(mom|mother|mama|mommy|dad|father|papa|daddy|sister|sis|brother|bro|grandma|grandpa|wife|husband|partner|girlfriend|boyfriend|son|daughter|cousin|uncle|aunt|family|friend|best friend|boss|work|job|coworker|teacher|school)\b/;
+const F_ALONE=/\b(?:alone|by myself|nobody'?s here|no one'?s here|nobody (?:is )?here|no one (?:is )?here|nobody came|no one came|nobody cares|no one cares|no visitors|i have no one|i have nobody|no one to talk to|nobody to talk to)\b/;
+const F_SCARED=/\b(?:scared|afraid|terrified|nervous|anxious|worried|freaking out|freaked out|panicking|frightened)\b/;
+const F_PAIN=/\b(?:pain|hurts?|hurting|sore|aching|nauseous|throwing up|dizzy|fever)\b/;
+const F_BORED=/\b(?:bored|waiting|taking forever|nothing to do|stuck here|killing time|long day|long night)\b/;
+const F_TIRED=/\b(?:tired|exhausted|can'?t sleep|cannot sleep|no sleep|haven'?t slept|didn'?t sleep|insomnia)\b/;
+const F_DONTKNOW=/^(?:i don'?t know what to do|idk what to do|what do i do|what should i do|now what|what now|i don'?t know where to start|i have no idea what to do|i'?m lost)(?: now| next)?$/;
+const F_THANKS=/^(?:thanks|thank you|thx|ty|tysm|thank u|appreciate it|appreciate you)(?: so much| a lot)?$/;
+const F_IDK=/^(?:idk|i don'?t know|not sure|dunno|hm+|mm+|yeah|yep|yes|ok|okay|k|sure|i guess|maybe|whatever|nothing|nope|nah|no|not really|sort of|kind of|kinda)$/;
+const F_YES=/^(?:yes|yeah|yep|yea|yup|i am|i do|i have|sort of|kind of|kinda|a little|sometimes|i think so|maybe|i guess|i'?ve thought about it|i'?ve been thinking about it|i keep thinking about it|all the time|every day)\b/;
+const F_NO=/^(?:no|nope|nah|not really|not like that|i'?m not going to|i won'?t|i would never|i'?m safe|i'?m okay|i'?m ok)\b/;
+const F_STOP=/^(?:stop (?:checking in|asking)(?: on me| about it)?|don'?t check in on me|no more check[- ]?ins?)$/;
+const F_BACK=/^(?:you can check in on me|check in on me|you can ask how i'?m doing)$/;
+const F_GOOD=/\b(?:got out|got discharged|i'?m out|am out|home now|i'?m home|went (?:well|fine|good)|it went (?:well|fine|good)|doing (?:better|okay|ok|fine|good|great)|feeling (?:better|okay|ok|fine|good|great)|much better|better now|all good|recovering|on the mend)\b/;
+const MED=[[/broke|broken|fracture|cast\b|sprain|ankle|wrist|\bleg\b|\barm\b|\bbone/,"That sounds painful. Are they keeping you comfortable? Do you know what happens next?"],
+[/appendix|appendicitis|surgery|operation|stitches/,"That’s a lot, and it can come on fast. How are you feeling right now?"],
+[/heart|cardiac|chest|blood pressure|stroke/,"That’s scary. I’m glad you’re being looked after. What are the doctors saying so far?"],
+[/infection|pneumonia|covid|flu\b|fever|sepsis|kidney|stomach|gallbladder|asthma|breathing/,"That sounds rough. Are they treating it? How are you feeling?"],
+[/cancer|tumou?r|biopsy|diagnos/,"That’s a lot to take in. I’m here. How are you feeling about it?"],
+[/seizure|faint|passed out|blacked out|concussion|\bhead\b/,"That sounds frightening. Are they keeping an eye on you? How are you feeling now?"],
+[/panic attack|anxiety attack|breakdown/,"That can feel terrifying. I’m glad you got checked and you’re being looked after. How are you feeling now?"],
+[/miscarriage|lost the baby|stillborn/,"I’m so sorry. I’m here. You don’t have to say anything you don’t want to."]];
+const LOWD=["No rush. I’m right here.","That’s okay. We can just sit here for a bit.","Take your time. I’m not going anywhere.","You don’t have to say anything. I’m here.","I’m here. Say whatever comes, or nothing."];
+const DETAIL=["Thank you for telling me. That sounds like a lot to hold. How are you holding up?","I’m listening. That’s a lot, and you’re handling it by reaching out. What’s the hardest part right now?","That sounds really hard. What do you need most right now: someone to listen, a distraction, or help with a next step?","I’m glad you told me. Is there anything that would make the next hour a little easier?"];
+function draftText(kind,aud){
+ const boss=/boss|work|job|coworker|teacher|school/.test(aud||"");
+ if(kind==="distress"||kind==="hopeless")return"I’m not okay right now and I don’t want to be alone. Can you call me or come over?";
+ if(boss)return kind==="hospital"||kind==="surgery"?"Hi, I’m in the hospital and won’t be able to come in. I’ll update you when I know more.":"Hi, I’m dealing with something personal and need to step away for a bit. I’ll update you soon.";
+ if(kind==="hospital"||kind==="surgery")return"Hey, I’m in the hospital. I’m okay for now, but I’d really like to hear your voice. Can you call me when you can?";
+ return"Hey, I’m having a really hard time and I could use someone to talk to. Do you have a few minutes to call me?"}
+function draftReply(ep,aud){return"Here’s a short one you can send: “"+draftText(ep.kind,aud)+"” I can’t send it for you, but you can copy it. Want it shorter, warmer, or different?"}
+
+/* returns {t:[bubbles]|null, exit:bool} */
+function followUp(id,ep,s,raw){
+ ep.n=ep.n||0;ep.n++;
+ const L=(a)=>fresh(id,a);
+ /* quiet-crisis episodes */
+ if(ep.kind==="distress"||ep.kind==="hopeless"){
+  if(F_ALONE.test(s)){ep.q="safe";return{t:[T.alone988]}}
+  if(ep.q==="check"||ep.kind==="hopeless"||ep.q===""){
+   if(F_NO.test(s)&&!F_ALONE.test(s)){ep.kind="hard";ep.q="";return{t:[T.no]}}
+   if(F_YES.test(s)){ep.q="safe";return{t:[T.yes]}}
+  }
+  if(F_EXIT.test(s))return{t:["I’m glad you feel a bit steadier. I’m still here. If it comes back, please reach out to 988 (US) or someone near you, and tell me too."]};
+  if(ep.n%3===0)return{t:[T.remind988]};
+  return{t:[T.unclear]}}
+ /* explicit leave */
+ if(F_STOP.test(s)){S.fu=false;ep.active=false;save();return{t:["Okay. I won’t check in unless you ask me to. I’m still here whenever you want to talk."]}}
+ if(F_EXIT.test(s)){ep.active=false;if(/^(?:never ?mind|nvm|forget it|drop it|let'?s talk about something else|change the subject|can we talk about something else)$/.test(s))return{t:["Okay. We can talk about whatever you like. I’m here if you want to come back to it."],exit:true};ep.fine=true;save();return{t:["I’m glad. I’m still here if it gets heavy again, just say so."],exit:true}}
+ if(F_HOW.test(s))return{t:["I’m fine, thanks for asking. Right now it’s about you. How are you holding up?"]};
+ if(F_LIGHT.test(s)){ep.active=false;save();return{t:null,exit:true}}
+ /* new detection handled by caller; urgent wording inside an episode */
+ if(F_KNOW.test(s)&&!FIRST.test(s)){ep.active=false;save();return{t:null,exit:true}}
+ /* practical help */
+ if(ep.q==="who"&&AUD.test(s)){ep.q="";return{t:[draftReply(ep,(s.match(AUD)||[])[1])]}}
+ if(F_DRAFT.test(s)){const a=(s.match(AUD)||[])[1];if(a)return{t:[draftReply(ep,a)]};ep.q="who";return{t:["Of course. Who do you want to reach out to? A family member, a friend, or someone at work?"]}}
+ if(ep.q==="offer"&&F_YES.test(s)){ep.q="";return{t:["Which would help most right now: someone to listen, a distraction, or help texting someone?"]}}
+ if(F_ALONE.test(s)){ep.q="offer";return{t:[L(["I’m sorry you’re alone there. I’m here with you. Is there someone you could text, even one line? I can help you word it.","That’s hard, being alone right now. I’m here. Want me to help you write a quick message to someone?"])]}}
+ if(F_DONTKNOW.test(s))return{t:[ep.kind==="hospital"||ep.kind==="surgery"?"You don’t have to solve anything right now. One small step: ask your nurse what happens next and write it down, or text one person. Want help with either?":ep.kind==="happened"?"Let’s just take the next small step. Are you somewhere safe? Is there someone you trust who could be with you or who you could call?":"You don’t have to solve it all tonight. One small step: drink some water, take a few slow breaths, or text one person. Which feels doable?"]};
+ for(const [re,txt] of MED)if(re.test(s))return{t:[txt]};
+ const W=s.split(" ").length;
+ if(F_GOOD.test(s)&&W<=18&&!/\b(?:not|n'?t|never)\b/.test(s)){ep.fine=true;ep.active=false;save();return{t:["I’m really glad to hear that. Take it easy and rest. I’m here if you want to talk about any of it."],exit:true}}
+ if(F_SCARED.test(s)&&W<=14)return{t:[L(["Of course you are. That makes sense. What’s the scariest part right now?","That’s a very human thing to feel right now. I’m here. What’s the scariest part?"]),"If it helps, try one slow breath with me: in for 4, out for 6."]};
+ if(W<=12&&F_PAIN.test(s)&&(ep.kind==="hospital"||ep.kind==="surgery"||ep.kind==="happened"))return{t:["I’m sorry. If the pain is getting worse or isn’t under control, tell your nurse or doctor right away. They want to know."]};
+ if(W<=10&&F_BORED.test(s)){ep.q="";return{t:["Waiting is the worst part. I can keep you company. We can talk about anything, I can tell you something interesting, or give you a story. And if you want a joke, just ask."]}}
+ if(W<=8&&F_TIRED.test(s))return{t:["Rest if you can. If you can’t sleep, we can just talk quietly, and I’ll keep it calm."]};
+ if(F_THANKS.test(s))return{t:["Anytime. I’m not going anywhere. Is there anything you need right now?"]};
+ if(F_IDK.test(s)||s.split(" ").length<=3){const x=L(LOWD);return{t:[x]}}
+ const words=s.split(" ").length;
+ if(words>=8||FIRST.test(s)){const i=(Math.random()<.5&&INT[id]&&!/^[a-z]/.test(INT[id])?INT[id]+" ":"");return{t:[i+L(DETAIL)]}}
+ return{t:[L(LOWD)]}}
+
+/* ---------------- check-ins (once, honest, page-open only) ---------------- */
+function dueCare(id){
+ if(!S.fu)return null;const t=now();
+ for(let i=S.ep.length-1;i>=0;i--){const e=S.ep[i];
+  if(!e.fine&&CHECKIN.includes(e.kind)&&e.knows.includes(id)&&!(e.asked&&e.asked[id])&&t-e.last>=3*HOUR&&t-e.last<5*DAY)return e}
+ return null}
+function checkLine(e){
+ const o={hospital:"Hey{n}. You told me you were in the hospital. How are you doing? Are you still there?",
+  surgery:"Hey{n}. You had surgery coming up. How did it go? How are you feeling?",
+  other:"Hey{n}. Last time you told me about "+(e.rel?"your "+e.rel:"someone")+" being in the hospital. How are they? And how are you?",
+  hard:"Hey{n}. When we last talked you were having a hard time. How are you today?",
+  happened:"Hey{n}. When we last talked, you said something had happened. How are you doing? No pressure to talk about it.",
+  diag:"Hey{n}. How are you doing since we last talked about your health news? No pressure to talk about it.",
+  distress:"Hey{n}. I want to check in after our last talk. How are you today?",
+  hopeless:"Hey{n}. I want to check in after our last talk. How are you today?"}[e.kind]||"Hey{n}. How are you doing today?";
+ return nf(o)}
+const GREET=/^(?:hey|hi|hello|yo|sup|hola|howdy|heya|hiya|wassup|wazzup|what'?s up|whats up|good (?:morning|afternoon|evening)|morning|gm|i'?m back|im back|back|hey there|hi there|you there|u there|are you there)\b[\s!.?]*(?:\w+\s*){0,2}$/;
+
+/* ---------------- one-on-one reply ---------------- */
+let GF=false;
+const _r=reply;
+reply=function(a,q){
+ if(!GF){try{const o=careReply(a,q);if(o!==null){try{window.PERSONALITY.mm(a.id);window.PERSONALITY.save()}catch(e){}return o}}catch(e){}}
+ return _r.call(this,a,q)};
+function careReply(a,q){
+ const id=a.id,s0=norm(q),s=trim(s0);if(!s)return null;
+ const crisis=typeof CR!=="undefined"&&CR.test(String(q).replace(/[’‘]/g,"'"));
+ /* preferences by voice */
+ if(F_STOP.test(s)){S.fu=false;save();return"Okay. I won’t check in unless you ask me to. I’m still here whenever you want to talk."}
+ if(F_BACK.test(s)){S.fu=true;save();return"Okay. I’ll check in gently, once, the next time you say hi. You can turn that off anytime."}
+ let det=crisis?{c:"explicit"}:detect(s);
+ let ep=findEp(id,false);
+ if(det&&det.c==="taskhard"){if(ep)det=null;else{clr(id);return fresh(id,["That sounds frustrating. What’s making it hard? I’m happy to work through it with you.","Ugh, that’s annoying. Tell me where you got stuck and we’ll go through it together.","That sounds like a slog. Want to walk me through it? I’ll help however I can."])}}
+ if(det&&ep&&/^(?:hospital|surgery|other)$/.test(ep.kind)&&/^(?:hurt|diag|results|surgeryP|surgeryF|hospNow|hospPast|happened)$/.test(det.c))det=null;
+ if(det){
+  if(det.c==="explicit"&&ep&&ep.kind==="distress"){ep.crisisN=(ep.crisisN||0)+1;touch(ep);if(ep.crisisN>=1){clr(id);return T.explicit2}}
+  ep=openEp([id],det.c,false,det.rel);if(det.c==="explicit"||det.c==="distress"||det.c==="hopeless")ep.q="check";
+  else if(/^(?:hospNow|hard|other|hospPast|psych|surgeryF)$/.test(det.c))ep.q=det.c==="hospNow"||det.c==="hard"?"offer":"";
+  clr(id);
+  const b=firstReply(id,det);if(!b)return null;
+  if(b.length>1)setTimeout(()=>{try{window.DICTIONARY.deliver(a,b[1])}catch(e){}},2300);
+  return b[0]}
+ if(ep){
+  const r=followUp(id,ep,s,q);
+  if(r.t===null||r.exit&&r.t===null){ep.active=false;save();return null}
+  touch(ep);clr(id)
+  if(r.exit){ep.active=false;save()}
+  const b=r.t;if(b.length>1)setTimeout(()=>{try{window.DICTIONARY.deliver(a,b[1])}catch(e){}},1800);
+  return b[0]}
+ /* gentle check-in when you say hi again */
+ const e2=dueCare(id);
+ if(e2&&GREET.test(s)){e2.asked=e2.asked||{};e2.asked[id]=true;e2.active=true;e2.last=now();e2.q="";e2.n=0;e2.cat="checkin";save();return checkLine(e2)}
+ return null}
+
+/* ---------------- group chat ---------------- */
+const GR3=["aurora","nova"];
+function third(){let best=null,bt=-1;try{["legend","titan","vex","luna","oracle","elite","pepper","midnight","simba","panther"].forEach(i=>{const t=typeof tier==="function"?tier(i):0;if(t>bt){bt=t;best=i}})}catch(e){}return bt>=2&&best?best:"legend"}
+function groupLines(det){
+ const c=det.c,rel=det.rel;let L=[];
+ const aur=id=>firstReply(id,det)[0];
+ if(c==="distress"||c==="explicit"||c==="hopeless")return[["aurora",c==="explicit"?T.explicit:c==="hopeless"?aur("aurora"):T.distress],["legend","We’re here with you. Aurora has this one."]];
+ if(/^(?:od|breath|urgent|triage|hospGoing)$/.test(c))return[["aurora",firstReply("aurora",det)[0]],["nova","We’re here. Please do that first, and tell us when you can."]];
+ const a1=firstReply("aurora",det)[0];
+ const n2={hospNow:"We’re all here. Take your time, and tell us as much or as little as you want.",hospPast:"We’re glad you’re out. Take it easy.",psych:"We’re glad you’re getting care. No pressure to explain anything.",hard:"We’re here for you. No pressure to explain.",feel:"We’re here with you.",other:"We’re here for you and for them. Is there anything you need right now?",happened:"We’re here. Tell us when you’re ready.",hurt:"We’re here. Please get looked at if you’re hurt.",assault:"We’re here. Your safety comes first.",sexual:"We’re here, and we believe you. Your safety comes first.",diag:"We’re here for whatever you need.",results:"We’re here while you wait.",surgeryF:"We’re with you.",surgeryP:"We’re glad it’s over. Rest.",panic:"We’re here. Breathe with us.",askhelp:"We’re here.",visit:"Take care of yourself too."}[c]||"We’re here.";
+ L=[["aurora",a1],["nova",n2]];
+ if(/^(?:hospNow|hard|happened|other|diag|surgeryF)$/.test(c)){const t3=third();L.push([t3,"No jokes from us right now. Whatever you need, say the word: someone to listen, help texting someone, or quiet."])}
+ return L}
+function postCare(L,gap){L.forEach((x,i)=>setTimeout(()=>{try{post(x[0],x[1],"normal")}catch(e){}},(i+1)*(gap||1300)))}
+const _g=gsendOff;
+gsendOff=function(t,skip){
+ try{
+  const s=trim(norm(t)),crisis=typeof CR!=="undefined"&&CR.test(String(t).replace(/[’‘]/g,"'"));
+  if(F_STOP.test(s)){if(!skip)post("u",t);S.fu=false;save();setTimeout(()=>post("nova","Okay. I won’t check in unless you ask me to. We’re still here whenever you want to talk.","normal"),900);return}
+  let det=crisis?{c:"explicit"}:detect(s);if(det&&det.c==="taskhard")det=null;
+  let gep=null;for(let i=S.ep.length-1;i>=0&&!gep;i--){const e=S.ep[i];if(e.grp&&e.active&&now()-e.last<45*MIN)gep=e}
+  if(det&&gep&&/^(?:hospital|surgery|other)$/.test(gep.kind)&&/^(?:hurt|diag|results|surgeryP|surgeryF|hospNow|hospPast|happened)$/.test(det.c))det=null;
+  const names=A.map(a=>a.n).join("|"),ms=A.filter(a=>new RegExp("(^|[^a-z])"+a.n+"(?![a-z])","i").test(String(t).replace(/[’‘]/g,"'")));
+  if(det&&det.c==="explicit"){openEp(["aurora","legend"],"explicit",true);S.ep[S.ep.length-1].q="check"}
+  else if(det){
+   if(!skip)post("u",t);
+   let L=groupLines(det);
+   if(ms.length){const m0=ms[0].id;if(!L.some(x=>x[0]===m0)){L=[[m0,firstReply(m0,det)[0]]].concat(L.slice(1))}}
+   const ids=L.map(x=>x[0]);openEp(ids,det.c,true,det.rel);
+   const e=S.ep[S.ep.length-1];e.q=/^(?:hospNow|hard)$/.test(det.c)?"offer":"";save();
+   try{ids.forEach(i=>{if(typeof pendQ!=="undefined")delete pendQ[i]})}catch(e2){}
+   postCare(L);return}
+  else{
+   const ep=gep;
+   if(ep&&!skip){
+    const rid=(ms[0]&&ep.knows.includes(ms[0].id)?ms[0].id:ep.knows[(ep.n||0)%ep.knows.length]);
+    const r=followUp(rid,ep,s,t);
+    if(r.t===null){ep.active=false;save()}
+    else{post("u",t);touch(ep);if(r.exit){ep.active=false;save()}postCare([[rid,r.t[0]]].concat(r.t.length>1?[[rid,r.t[1]]]:[]),1300);return}}
+  }
+ }catch(e){}
+ GF=true;try{return _g(t,skip)}finally{GF=false}};
+
+/* ---------------- quiet: no banter or pings while someone may be hurting ---------------- */
+const quietNow=()=>now()<S.pause;
+const _pp=post;post=function(w,t,pr){if(pr==="low"&&quietNow())return;return _pp.call(this,w,t,pr)};
+const _tk=tick;tick=function(){if(quietNow())return;return _tk.apply(this,arguments)};try{setAuto()}catch(e){}
+if(window.EVERYDAY&&window.EVERYDAY.ping){const _p=window.EVERYDAY.ping;
+ window.EVERYDAY.ping=function(id){
+  try{
+   let cid=null,ce=null;
+   if(S.fu){for(let i=S.ep.length-1;i>=0&&!ce;i--){const e=S.ep[i];const k=e.knows.find(x=>dueCare(x)===e);if(k){ce=e;cid=k}}}
+   if(ce&&cid){const a=A.find(x=>x.id===cid);if(a){ce.asked=ce.asked||{};ce.asked[cid]=true;ce.active=true;ce.last=now();ce.q="";ce.n=0;ce.cat="checkin";save();
+     const b=br[cid];b.hist.push({r:"a",t:checkLine(ce)});b.hist=b.hist.slice(-60);sv("b:"+cid,b);
+     const viewing=tab==="chat"&&cur===cid&&document.visibilityState!=="hidden";
+     if(viewing){try{draw()}catch(e){}}else{window.__dm=window.__dm||{};window.__dm[cid]=(window.__dm[cid]||0)+1;try{sv("dm",window.__dm)}catch(e){}try{if(tab==="panels")draw()}catch(e){}}
+     return true}}
+   if(quietNow())return false;
+  }catch(e){}
+  return _p.apply(this,arguments)}}
+
+/* ---------------- settings card ---------------- */
+const esc=x=>String(x).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+act.careFU=()=>{S.fu=!S.fu;save();draw()};
+act.careClear=()=>{S.ep=[];S.pause=0;save();draw()};
+const _vc=V.ctl;V.ctl=function(){
+ return _vc.call(V)+`<h3>Care mode</h3><div class="box"><p class="st">If you tell an assistant you’re in the hospital, having a hard time, or that something happened, they stay gentle, drop the jokes and stop the group banter for a while. They can’t call anyone or know anything you don’t tell them, and they only act while this page is open. For emergencies, call your local emergency number (911 in the US). In the US you can also call or text 988.</p><button data-a="careFU" aria-pressed="${S.fu}">Gentle check-in when you say hi again: ${S.fu?"on":"off"}</button> <button data-a="careClear">Forget care follow-ups</button></div>`};
+window.CARE={detect,S:()=>S,norm,dueCare,quiet:quietNow};
+}catch(e){try{console.error("care layer",e)}catch(x){}}})();
+</script>
 <button id="inst" hidden>Install app</button>
 <script>
 if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").then(r=>r.update()).catch(()=>{}));
