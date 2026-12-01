@@ -2981,40 +2981,42 @@ const BSET2=/\bmy (?:birthday|bday) (?:is|on) (\d{1,2})[\/-](\d{1,2})(?:[\/-](\d
 const BASK=/(?:when(?:'s| is| was)?|what(?:'s| is)?|what day is|how (?:long|many days|far)|do you (?:know|remember)|is) (?:\w+ ){0,4}?my (?:birthday|bday|birth day)|my (?:birthday|bday) (?:soon|coming|close|this|next)|how old (?:am i|will i be|will i turn|do i turn|am i turning)|when do i turn/i;
 const HOL=[["christmas",11,25],["new year",0,1],["halloween",9,31],["valentine",1,14],["independence day",6,4],["fourth of july",6,4]];
 function daysTo(m,d){const T=now(),td=mid(T),y=new Date(T).getFullYear();let x=new Date(y,m,d);let diff=Math.round((x-td)/DAY);if(diff<0)diff=Math.round((new Date(y+1,m,d)-td)/DAY);return diff}
-let lastRecall=0;
+let lastRecall=0;const gdup={};
+let curS="";const once=(k,full,alts)=>{if(tab!=="group")return full;k=k+"|"+curS;const T=Date.now();if(!gdup[k]||T-gdup[k]>25000){gdup[k]=T;return full}return pickR(alts)};
+const BDALT=()=>{const bi=M.bday?bdInfo():null;const l=bi?bi.label:"that day";return["I’ve got "+l+" marked too.",l+". Not forgetting that one.","Same here: "+l+". We’re ready.","Yep. "+l+". Cake is non-negotiable."]};
 function memoReply(a,q){
  if(typeof q!=="string"||q.length>220)return null;
- const s=q.toLowerCase().replace(/[’‘]/g,"'").replace(/\s+/g," ").trim();if(!s)return null;
+ const s=q.toLowerCase().replace(/[’‘]/g,"'").replace(/\s+/g," ").trim();if(!s)return null;curS=s;
  /* clock */
  const noPlace=!/\b(?:in|at|for) (?!the (?:morning|evening|moment|afternoon|night)|this|my|your|a )[a-z]{3,}/.test(s.replace(/right now|at the moment/g,""));
  if(noPlace&&/^(?:hey |hi |yo )?(?:what(?:'s| is) the time|what time is it|current time|time is it|what time do you have|got the time|tell me the time)/.test(s)){
-  const d=new Date(now());return"It’s "+d.toLocaleTimeString([],{hour:"numeric",minute:"2-digit"})+" on "+WD[d.getDay()]+", "+MON[d.getMonth()]+" "+d.getDate()+"."}
+  const d=new Date(now());return once("time","It’s "+d.toLocaleTimeString([],{hour:"numeric",minute:"2-digit"})+" on "+WD[d.getDay()]+", "+MON[d.getMonth()]+" "+d.getDate()+".",["Same clock as everyone else.","What they said.","Yep, that’s the time."])}
  if(/^(?:what(?:'s| is) (?:the )?(?:date|day)(?: today)?|what day is it|what(?:'s| is) today(?:'s date)?|what is today|today'?s date|what year is it|what month is it|what day of the week is it)\b/.test(s)){
-  const d=new Date(now());return"Today is "+WD[d.getDay()]+", "+MON[d.getMonth()]+" "+d.getDate()+", "+d.getFullYear()+"."}
+  const d=new Date(now());return once("date","Today is "+WD[d.getDay()]+", "+MON[d.getMonth()]+" "+d.getDate()+", "+d.getFullYear()+".",["What they said.","Same calendar as everyone else."])}
  if(/(?:is|are) (?:your|the) (?:clock|time|date) (?:right|correct|accurate)|do you know (?:the |what )?(?:time|date)|are you connected|synced? (?:the )?(?:time|clock)/.test(s)&&/clock|time|date|sync|connected/.test(s)){
   sync();return clockNote()+" I tell time from your phone, so I know the day and time even offline."}
  for(const h of HOL){if(new RegExp("(?:how (?:long|many days)|when(?:'s| is)|days? (?:until|till|to)).*"+h[0]).test(s)){const dd=daysTo(h[1],h[2]);return dd===0?"That’s today!":dd===1?"That’s tomorrow.":"That’s "+dd+" days away."}}
  /* birthday */
  if(/\b(?:forget|delete|remove) my (?:birthday|bday)\b/.test(s)){M.bday=null;save();return"Okay. I’ve forgotten your birthday. Tell me again anytime: “my birthday is December 8”."}
- let m=s.match(BSET);if(m){const mo=MS.indexOf(m[1].slice(0,3).toLowerCase()),dd=+m[2];if(mo>=0&&dd>=1&&dd<=31){const yy=m[3]?+m[3]:0;M.bday={m:mo+1,d:dd,y:yy&&yy>1900&&yy<2100?yy:(M.bday&&M.bday.y)||0};save();const bi=bdInfo();return"Got it. Your birthday is "+MON[mo]+" "+dd+". That’s "+(bi.today?"today! Happy birthday!":bi.days===1?"tomorrow!":"in "+bi.days+" days.")+" I’ll remember it."}}
+ let m=s.match(BSET);if(m){const mo=MS.indexOf(m[1].slice(0,3).toLowerCase()),dd=+m[2];if(mo>=0&&dd>=1&&dd<=31){const yy=m[3]?+m[3]:0;M.bday={m:mo+1,d:dd,y:yy&&yy>1900&&yy<2100?yy:(M.bday&&M.bday.y)||0};save();const bi=bdInfo();return once("bdset","Got it. Your birthday is "+MON[mo]+" "+dd+". That’s "+(bi.today?"today! Happy birthday!":bi.days===1?"tomorrow!":"in "+bi.days+" days.")+" I’ll remember it.",BDALT())}}
  m=s.match(BSET2);if(m){const mo=+m[1],dd=+m[2];if(mo>=1&&mo<=12&&dd>=1&&dd<=31){M.bday={m:mo,d:dd,y:M.bday?M.bday.y:0};save();return"Got it. Your birthday is "+MON[mo-1]+" "+dd+". I’ll remember it."}}
  if(BASK.test(s)){
   if(!M.bday)return"I don’t know it yet. Tell me: “my birthday is December 8”.";
   const bi=bdInfo();
   if(/how old|turn/.test(s)){if(!M.bday.y)return"Tell me the year you were born and I’ll do the math. Say “I was born December 8, 1988”, for example.";return bi.today?"You’re "+bi.turning+" today! Happy birthday!":"You’ll turn "+bi.turning+" on "+bi.label+", which is in "+bi.days+" days."}
-  if(bi.today)return"It’s TODAY! Happy birthday"+(nmU()?", "+nmU():"")+"! 🎂";
-  return"Your birthday is "+bi.label+". That’s "+(bi.days===1?"tomorrow":bi.days+" days from now")+", a "+bi.wd+"."+(bi.turning?" You’ll turn "+bi.turning+".":"")}
+  if(bi.today)return once("bd","It’s TODAY! Happy birthday"+(nmU()?", "+nmU():"")+"! 🎂",BDALT());
+  return once("bd","Your birthday is "+bi.label+". That’s "+(bi.days===1?"tomorrow":bi.days+" days from now")+", a "+bi.wd+"."+(bi.turning?" You’ll turn "+bi.turning+".":""),BDALT())}
+ if(M.bday&&/\bmy (?:birthday|bday) (?:is )?(?:coming up|coming soon|is soon|is close|is almost here|is next week|is this week|is tomorrow|is today)/.test(s)){const bi=bdInfo();return once("bd",bi.today?"It’s TODAY! Happy birthday! 🎂":"I know! "+bi.label+" is "+(bi.days===1?"tomorrow":bi.days+" days away")+". 🎂",BDALT())}
  /* recall of group conversations */
  const inGroup=tab==="group";
  const R1=s.match(/\b(?:what (?:did|have) (?:we|i|you guys|everyone) (?:talk(?:ed)?|chat(?:ted)?|say|said|discuss(?:ed)?|tell(?:ed)?|told)|catch me up|recap|summari[sz]e (?:the |our )?(?:group|chat|conversation|talk)|what(?:'s| is) been (?:going on|happening) in (?:the )?group)\b.*?(yesterday|today|earlier|last night|this week|recently|lately|last time|before)?\s*$/);
  if(R1&&(/group|chat|talk|we|us|conversation|catch me up|recap|told/.test(s))){
   const rg=/yesterday|last night/.test(s)?"yesterday":/today|earlier/.test(s)?"today":/this week/.test(s)?"week":/recent|lately|last time|before/.test(s)?"recent":"recent";
-  if(inGroup&&Date.now()-lastRecall<4000)return"What they said. Ask me about any part of it.";
-  lastRecall=Date.now();return recap(rg)}
+  return once("recap",recap(rg),["What they said. Ask me about any part of it.","Same here. Want me to go deeper on one?"])}
  let r2=s.match(/\bdo you (?:guys )?remember (?:when |what |that |the time |how )?(.{4,80})$/)||s.match(/\bremember when (.{4,80})$/)||s.match(/\bwhat did (?:i|we) (?:say|tell you|talk) about (.{3,60})$/)||s.match(/\bwhat (?:was|were) (?:i|we) (?:saying|talking) about (.{3,60})$/);
  if(r2&&!/^(?:my name|my birthday|my bday|me\b|who i am)/.test(r2[1])){
   const ans=recallAnswer(r2[1].replace(/[?.!]+$/,""));
-  if(ans){if(inGroup&&Date.now()-lastRecall<4000)return"Same as what they said. Want more detail?";lastRecall=Date.now();return ans}}
+  if(ans)return once("recall",ans,["Same as what they said. Want more detail?","I remember it too."])}
  return null}
 const _r=reply;
 reply=function(a,q){
