@@ -2184,7 +2184,7 @@ try{if(typeof draw==="function")draw()}catch(e){}
 "use strict";
 const P="ls6:",CK="lsgh:cfg",PK="lsgh:pw",SAFE="lsgh:safety",IT=250000;
 const EXC=new Set(["ls6:t","ls6:bk"]);
-const MEMK=/^ls6:(b:|prof$|pers$|grp$|ci$|follow$|epi$|dm|memo$|care$|jk$|p12$|style$|jv$)/,KNK=/^ls6:(shared|vault|nf|gv|audit|reg|perm|fkc)$/;
+const MEMK=/^ls6:(b:|prof$|pers$|grp$|ci$|follow$|epi$|dm|memo$|care$|jk$|p12$|style$|jv$)/,KNK=/^ls6:(shared|vault|nf|gv|audit|reg|perm|fkc|vx)$/;
 const enc=new TextEncoder(),dec=new TextDecoder();
 const b64=u=>{let s="";for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode.apply(null,u.subarray(i,i+32768));return btoa(s)};
 const unb64=s=>{const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u};
@@ -3339,6 +3339,56 @@ const _vc=V.ctl;V.ctl=function(){
  return _vc.call(V)+`<h3>JARVIS-style mode</h3><div class="box"><p class="st">All 12 can give briefings (“status report”), set reminders (“remind me to call my sister at 7pm”), run timers (“set a timer for 10 minutes”), check the app (“run diagnostics”) and hold messages (“focus mode for 30 minutes”, “quiet until morning”). In JARVIS-style mode they also talk calm and precise, with dry wit. Original lines inspired by the AI in Iron Man; not affiliated with Marvel. Reminders and timers go off while the app is open; missed ones show up when you open it. Turn on notifications in Memory &amp; reach-out for alerts in the background.</p><p class="st"><b>Mode:</b> ${S.mode==="full"?"JARVIS-style voice on":"usual personalities (abilities still on)"}${focusOn()?" · <b>Focus on</b> until "+hx(fmtTime(S.focus)):""}</p>${p.length?`<p class="st"><b>Set:</b></p>`+p.map(r=>`<p class="st">${hx(r.kind==="timer"?durAdj(r.dur)+" timer":r.task)} · ${hx(fmtWhen(r.at))} <button data-a="jvCancel" data-i="${hx(r.id)}">Cancel</button></p>`).join(""):`<p class="st">No reminders or timers set.</p>`}<button data-a="jvMode">${S.mode==="full"?"JARVIS-style voice: on":"JARVIS-style voice: off"}</button> <button data-a="jvSir">${S.sir?"Call me sir: on":"Call me sir: off"}</button> <button data-a="jvBrit">${S.brit?"British voices (when spoken): on":"British voices (when spoken): off"}</button>${focusOn()?` <button data-a="jvFocusEnd">End focus mode</button>`:""}</div>`};
 window.JV={S:()=>S,parseWhen,parseDur,command,check,briefing,diagnostics,formal,fire,isCmd,save};
 }catch(e){try{console.error("jv layer",e)}catch(x){}}})();
+</script>
+<script>
+/* VOICE layer: real men's and women's voices where the phone has them.
+   1) You can pick exactly which voice the men and the women use (Settings → Voices), with test buttons.
+   2) Better detection of male and female voices, including the voice codes some Android browsers report.
+   3) On-device voices are preferred when offline, so a voice that needs internet can't leave a reply silent.
+   4) If the phone only has a woman's voice, the "Man's voice" button says so and explains how to add one. */
+(function(){try{
+const KEY="vx";let S=ld(KEY,null);if(!S||typeof S!=="object")S={m:"",f:"",mp:0,fp:0};
+const save=()=>{try{sv(KEY,S)}catch(e){}};
+const OK=("speechSynthesis" in window);
+const voices=()=>{try{return OK?(speechSynthesis.getVoices()||[]):[]}catch(e){return[]}};
+const MALE=/\bmale\b|daniel|\balex\b|\bfred\b|david|\bmark\b|george|\bguy\b|oliver|\btom\b|aaron|arthur|rishi|ryan|thomas|harry|malcolm|gordon|james|brian|eric|christopher|andrew|roger|liam|connor|en-us-x-(?:iol|iom|tpd)|en-gb-x-(?:gbb|gbd|rjs)|en-au-x-(?:aub|aud)|en-in-x-(?:ene|end)/i;
+const FEMALE=/female|woman|samantha|victoria|karen|moira|tessa|fiona|zira|hazel|susan|aria|jenny|serena|allison|\bava\b|nicky|kate|martha|libby|sonia|\bmia\b|emma|michelle|en-us-x-(?:sfg|iob|iog|tpc|tpf)|en-gb-x-(?:gba|gbc|gbg)|en-au-x-(?:aua|auc)|en-in-x-(?:ena|enc)/i;
+const key=v=>v.voiceURI||v.name;
+const find=id=>id?voices().find(v=>key(v)===id||v.name===id)||null:null;
+const genderOf=v=>{const t=(v.name||"")+" "+(v.voiceURI||"");return MALE.test(t)?"m":FEMALE.test(t)?"f":"?"};
+const usable=v=>v&&(navigator.onLine||v.localService!==false);
+function detect(g){
+ const en=voices().filter(v=>/^en/i.test(v.lang||"")&&genderOf(v)===g&&usable(v));
+ en.sort((a,b)=>(b.localService===true)-(a.localService===true)||(/^en[-_]us/i.test(b.lang)-/^en[-_]us/i.test(a.lang))||(/^en[-_]gb/i.test(b.lang)-/^en[-_]gb/i.test(a.lang)));
+ return en[0]||null}
+function resolve(g,cur){
+ const ch=find(S[g]);if(ch&&usable(ch))return ch;
+ if(cur&&usable(cur)&&genderOf(cur)===g)return cur;
+ return detect(g)}
+if(typeof mkUtt==="function"){const _mk=mkUtt;mkUtt=function(t,a){const u=_mk(t,a);try{
+ const g=vgen(a||A[0]);const v=resolve(g,u.voice);
+ if(v){u.voice=v;u.lang=v.lang;u.pitch=(g==="m"?S.mp:S.fp)||1}
+ else{u.voice=null;u.lang="en-US";u.pitch=(g==="m"?S.mp:S.fp)||(g==="f"?1.3:.85)}}catch(e){}return u}}
+const NOMALE="Your phone didn’t give me a man’s voice, so this is its default voice pitched lower. To fix it: Settings → Voices → pick a man’s voice. On Android, add one first: phone Settings → search “Text-to-speech” → Speech Services by Google → settings gear → Install voice data → English (United Kingdom) → choose a male voice. Then pick “English United Kingdom” as the men’s voice here.";
+if(act.vg){const _vg=act.vg;act.vg=i=>{_vg(i);try{if(i==="m"&&OK&&!resolve("m")){hmsg=" "+NOMALE;draw()}}catch(e){}}}
+/* ---------------- settings ---------------- */
+const hx=x=>String(x).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const sample=g=>A.find(a=>vgen(a)===g)||A[0];
+act.vxTest=g=>{const a=sample(g);try{say("This is "+a.n+". How do I sound?",null,a)}catch(e){}};
+act.vxRefresh=()=>{try{speechSynthesis.getVoices()}catch(e){}draw()};
+document.addEventListener("change",e=>{const id=e.target&&e.target.id;if(!/^vx(M|F|MP|FP)$/.test(id||""))return;
+ const v=e.target.value;if(id==="vxM")S.m=v;else if(id==="vxF")S.f=v;else if(id==="vxMP")S.mp=+v||0;else S.fp=+v||0;save();
+ const g=/M/.test(id)?"m":"f";act.vxTest(g);try{draw()}catch(x){}});
+try{if(OK&&speechSynthesis.addEventListener)speechSynthesis.addEventListener("voiceschanged",()=>{try{if(typeof tab!=="undefined"&&tab==="ctl")draw()}catch(e){}})}catch(e){}
+const _vc=V.ctl;V.ctl=function(){
+ if(!OK)return _vc.call(V)+`<h3>Voices</h3><div class="box"><p class="st">This browser can’t speak replies.</p></div>`;
+ const all=voices(),en=all.filter(v=>/^en/i.test(v.lang||"")),list=(en.length?en:all);
+ const opt=(sel)=>`<option value="">Automatic</option>`+list.map(v=>{const g=genderOf(v);return`<option value="${hx(key(v))}"${key(v)===sel?" selected":""}>${hx(v.name)} · ${hx(v.lang)}${g==="m"?" · man":g==="f"?" · woman":""}${v.localService===false?" · needs internet":""}</option>`}).join("");
+ const pv=(sel)=>[["0","Automatic"],["1","Normal"],["0.85","Deeper"],["0.7","Deepest"],["1.15","Higher"]].map(x=>`<option value="${x[0]}"${String(sel||0)===x[0]?" selected":""}>${x[1]}</option>`).join("");
+ const rm=resolve("m"),rf=resolve("f");
+ return _vc.call(V)+`<h3>Voices</h3><div class="box"><p class="st">${all.length?all.length+" voices on this phone, "+en.length+" in English.":"No voices found yet. Tap Refresh. If it stays empty, install a text-to-speech voice in your phone settings."}</p><p class="st"><b>Men use:</b> ${rm?hx(rm.name):"no man’s voice found (default voice, lower pitch)"}<br><b>Women use:</b> ${rf?hx(rf.name):"no woman’s voice found (default voice, higher pitch)"}</p><label>Men’s voice</label><select id="vxM">${opt(S.m)}</select> <button data-a="vxTest" data-i="m">Test</button><label>Men’s pitch</label><select id="vxMP">${pv(S.mp)}</select><label>Women’s voice</label><select id="vxF">${opt(S.f)}</select> <button data-a="vxTest" data-i="f">Test</button><label>Women’s pitch</label><select id="vxFP">${pv(S.fp)}</select><p class="st">Android phones often list one voice per language, with no man or woman label, and it’s usually a woman’s. To get a man’s voice: phone Settings → search “Text-to-speech” → Speech Services by Google → settings gear → Install voice data → English (United Kingdom) → pick a male voice. Then choose “English United Kingdom” as the men’s voice here and tap Test. On iPhone, extra voices are in Settings → Accessibility → Spoken Content → Voices → English.</p><button data-a="vxRefresh">Refresh voice list</button></div>`};
+window.VX={S:()=>S,resolve,genderOf,detect,save};
+}catch(e){try{console.error("voice layer",e)}catch(x){}}})();
 </script>
 <script>
 /* MEMO layer. (1) remembers what is said in the group chat (long log, survives the 100-message group window),
