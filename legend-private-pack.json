@@ -1,0 +1,1289 @@
+{
+ "kind": "legendary-twelve-private-pack",
+ "v": 1,
+ "assistant": "legend",
+ "created": "2026-11-30",
+ "note": "Private. Keep off GitHub. Load in the app: Settings → Legend’s private profile or Fallen Knowledge Center.",
+ "parts": [
+  {
+   "kind": "legendary-twelve-private-profile",
+   "v": 1,
+   "owner": "Chris",
+   "assistant": "legend",
+   "created": "2026-11-30",
+   "entries": [
+    {
+     "cat": "identity",
+     "info": "His name is Chris. His creative identity is Chris Legend of Shadows.",
+     "src": "Chris, Assistant 12 master update (Nov 30, 2026)",
+     "date": "",
+     "conf": "confirmed",
+     "rec": "2026-11-30",
+     "upd": "2026-11-30",
+     "priv": "private",
+     "tags": "who name chris legend shadows",
+     "id": "m001"
+    },
+    {
+     "cat": "identity",
+     "info": "He is an independent music artist, technology enthusiast, AI developer and community builder.",
+     "src": "Chris, Assistant 12 master update (Nov 30, 2026)",
+     "date": "",
+     "conf": "confirmed",
+     "rec": "2026-11-30",
+     "upd": "2026-11-30",
+     "priv": "private",
+     "tags": "who artist developer builder",
+     "id": "m002"
+    },
+    {
+     "cat": "identity",
+     "info": "He likes to create music, AI assistants, websites, digital communities, creative platforms, technology projects and personal software.",
+     "src": "Chris, Assistant 12 master update (Nov 30, 2026)",
+     "date": "",
+     "conf": "confirmed",
+     "rec": "2026-11-30",
+     "upd": "2026-11-30",
+     "priv": "private",
+     "tags": "create make build interests",
+     "id": "m003"
+    },
+    {
+     "cat": "identity",
+     "info": "His creative identity is about expressing himself and turning hard experiences into something that connects with other people.",
+     "src": "Chris, Assistant 12 master update (Nov 30, 2026)",
+     "date": "",
+     "conf": "confirmed",
+     "rec": "2026-11-30",
+     "upd": "2026-11-30",
+     "priv": "private",
+     "tags": "identity meaning why",
+     "id": "m004"
+    },
+    {
+     "cat": "identity",
+     "info": "He values loyalty, friendship, family, honesty, creativity, belonging, perseverance and genuine human connection.",
+     "src": "Chris, Assistant 12 master update (Nov 30, 2026)",
+     "date": "",
+     "conf": "confirmed",
+     "rec": "2026-11-30",
+     "upd": "2026-11-30",
+     "priv": "private",
+     "tags": "values matters important",
+     "id": "m005"
+    },
+    {
+     "cat": "identity",
+     "info": "He has been through hard stretches with anxiety, depression, overthinking, emotional exhaustion and feeling misunderstood.",
+     "src": "Chris, Assistant 12 master update (Nov 30, 2026)",
+     "date": "",
+     "conf": "confirmed",
+     "rec": "2026-11-30",
+     "upd": "2026-11-30",
+     "priv": "sensitive",
+     "tags": "struggles anxiety depression",
+     "id": "m006",
+     "note": "That is part of his story, not all of it."
+    },
+    {
+     "cat": "music",
+     "info": "Music is one of the most important parts of who he is. It is never just a hobby.",
+     "src": "Chris, Assistant 12 master update (Nov 30, 2026)",
+     "date": "",
+     "conf": "confirmed",
+     "rec": "2026-11-30",
+     "upd": "2026-11-30",
+     "priv": "private",
+     "tags": "music identity",
+     "id": "m007"
+    },
+    {
+     "cat": "music",
+     "info": "He is into rock, alternative rock, hard rock, metal, rap-rock and emotional rap, with personal storytelling.",
+     "src": "Chris, Assistant 12 master update (Nov 30, 2026)",
+     "date": "",
+     "conf": "confirmed",
+     "rec": "2026-11-30",
+     "upd": "2026-11-30",
+     "priv": "private",
+     "tags": "genre rock metal rap style",
+     "id": "m008"
+    },
+    {
+     "cat": "music",
+     "info": "His influences include Linkin Park, NF and Breaking Benjamin.",
+     "src": "Chris, Assistant 12 master update (Nov 30, 2026)",
+     "date": "",
+     "conf": "confirmed",
+     "rec": "2026-11-30",
+     "upd": "2026-11-30",
+     "priv": "private",
+     "tags": "influences linkin park nf breaking benjamin bands",
+     "id": "m009"
+    },
+    {
+     "cat": "music",
+     "info": "His songs and projects include Afraid of the Dark Place, Appreciation Anthem, A Man Like Me, Stay Legendary, The Mirror, After the Shadows and Becoming Legendary. Some may be working titles.",
+     "src": "Chris, Assistant 12 master update (Nov 30, 2026)",
+     "date": "",
+     "conf": "confirmed titles; some may be working titles",
+     "rec": "2026-11-30",
+     "upd": "2026-11-30",
+     "priv": "private",
+     "tags": "songs titles tracks",
+     "id": "m010",
+     "note": "No lyrics or release details are known."
+    },
+    {
+     "cat": "music",
+     "info": "His music deals with depression, anxiety, hard family experiences, survival, gratitude, friendship, loss, appreciation, his sister and Green Heart Family.",
+     "src": "Chris, Assistant 12 master update (Nov 30, 2026)",
+     "date": "",
+     "conf": "confirmed",
+     "rec": "2026-11-30",
+     "upd": "2026-11-30",
+     "priv": "private",
+     "tags": "themes about meaning",
+     "id": "m011"
+    },
+    {
+     "cat": "music",
+     "info": "He uses music to say things that are hard to put into ordinary conversation.",
+     "src": "Chris, Assistant 12 master update (Nov 30, 2026)",
+     "date": "",
+     "conf": "confirmed",
+     "rec": "2026-11-30",
+     "upd": "2026-11-30",
+     "priv": "private",
+     "tags": "why music express",
+     "id": "m012"
+    },
+    {
+     "cat": "foot",
+     "info": "In February he developed a serious foot infection.",
+     "src": "Chris, Assistant 12 master update (Nov 30, 2026)",
+     "date": "February",
+     "conf": "confirmed",
+     "rec": "2026-11-30",
+     "upd": "2026-11-30",
+     "priv": "sensitive",
+     "tags": "foot infection",
+     "id": "m013",
+     "note": "Year not given."
+    },
+    {
+     "cat": "foot",
+     "info": "He was admitted to the hospital on April 16 and lost a toe to gangrene on April 17.",
+     "src": "Chris, Assistant 12 master update (Nov 30, 2026)",
+     "date": "April 16-17",
+     "conf": "confirmed",
+     "rec": "2026-11-30",
+     "upd": "2026-11-30",
+     "priv": "sensitive",
+     "tags": "foot hospital toe",
+     "id": "m014"
+    },
+    {
+     "cat": "foot",
+     "info": "On May 25 the infection came back and he lost more of his foot. There were more recurring infection problems after that.",
+     "src": "Chris, Assistant 12 master update (Nov 30, 2026)",
+     "date": "May 25",
+     "conf": "confirmed",
+     "rec": "2026-11-30",
+     "upd": "2026-11-30",
+     "priv": "sensitive",
+     "tags": "foot infection returned",
+     "id": "m015"
+    },
+    {
+     "cat": "foot",
+     "info": "Recovery took about five to six months, with severe swelling and sharp pain running from his foot toward his ankle. He compared it to thousands of fire ants biting.",
+     "src": "Chris, Assistant 12 master update (Nov 30, 2026)",
+     "date": "",
+     "conf": "confirmed",
+     "rec": "2026-11-30",
+     "upd": "2026-11-30",
+     "priv": "sensitive",
+     "tags": "foot recovery pain",
+     "id": "m016"
+    },
+    {
+     "cat": "foot",
+     "info": "It wore him down physically and emotionally. He later said he was walking better.",
+     "src": "Chris, Assistant 12 master update (Nov 30, 2026)",
+     "date": "",
+     "conf": "confirmed",
+     "rec": "2026-11-30",
+     "upd": "2026-11-30",
+     "priv": "sensitive",
+     "tags": "foot walking better recovery",
+     "id": "m017",
+     "note": "Do not assume recovery is complete."
+    },
+    {
+     "cat": "sister",
+     "info": "His sister is one of the most important people in his life. He calls her his rock.",
+     "src": "Chris, Assistant 12 master update (Nov 30, 2026)",
+     "date": "",
+     "conf": "confirmed",
+     "rec": "2026-11-30",
+     "upd": "2026-11-30",
+     "priv": "private",
+     "tags": "sister rock important",
+     "id": "m018"
+    },
+    {
+     "cat": "sister",
+     "info": "His parents kicked his sister out, and Chris took her in. He promised to protect her, stand beside her and take care of her.",
+     "src": "Chris, Assistant 12 master update (Nov 30, 2026)",
+     "date": "",
+     "conf": "confirmed",
+     "rec": "2026-11-30",
+     "upd": "2026-11-30",
+     "priv": "sensitive",
+     "tags": "sister parents took her in protect",
+     "id": "m019"
+    },
+    {
+     "cat": "sister",
+     "info": "His bond with her means love, loyalty, protection, trust, family and standing together through hard times.",
+     "src": "Chris, Assistant 12 master update (Nov 30, 2026)",
+     "date": "",
+     "conf": "confirmed",
+     "rec": "2026-11-30",
+     "upd": "2026-11-30",
+     "priv": "private",
+     "tags": "sister bond loyalty",
+     "id": "m020",
+     "note": "Never invent details about her."
+    },
+    {
+     "cat": "ghf",
+     "info": "Green Heart Family is his chosen family: friendship, connection, support, understanding and belonging. It is a real support system, not just an online group.",
+     "src": "Chris, Assistant 12 master update (Nov 30, 2026)",
+     "date": "",
+     "conf": "confirmed",
+     "rec": "2026-11-30",
+     "upd": "2026-11-30",
+     "priv": "private",
+     "tags": "green heart family community chosen",
+     "id": "m021"
+    },
+    {
+     "cat": "ghf",
+     "info": "It is a place where people encourage each other, talk through hard things, share music, laugh, build friendships and help each other through bad days.",
+     "src": "Chris, Assistant 12 master update (Nov 30, 2026)",
+     "date": "",
+     "conf": "confirmed",
+     "rec": "2026-11-30",
+     "upd": "2026-11-30",
+     "priv": "private",
+     "tags": "green heart family support",
+     "id": "m022"
+    },
+    {
+     "cat": "ghf",
+     "info": "Chris has organized mental-health listening and music hangouts and community box battles there. He wants people to feel welcome.",
+     "src": "Chris, Assistant 12 master update (Nov 30, 2026)",
+     "date": "",
+     "conf": "confirmed",
+     "rec": "2026-11-30",
+     "upd": "2026-11-30",
+     "priv": "private",
+     "tags": "green heart family hangouts box battles events",
+     "id": "m023"
+    },
+    {
+     "cat": "family",
+     "info": "He has felt like the black sheep of his family, with conflict, being blamed and feeling mistreated, including disagreements involving money.",
+     "src": "Chris, Assistant 12 master update (Nov 30, 2026)",
+     "date": "",
+     "conf": "confirmed",
+     "rec": "2026-11-30",
+     "upd": "2026-11-30",
+     "priv": "sensitive",
+     "tags": "family parents black sheep",
+     "id": "m024"
+    },
+    {
+     "cat": "family",
+     "info": "His parents eventually stopped talking to each other, and his sister was kicked out. This shapes how he thinks about trust, loyalty and belonging.",
+     "src": "Chris, Assistant 12 master update (Nov 30, 2026)",
+     "date": "",
+     "conf": "confirmed",
+     "rec": "2026-11-30",
+     "upd": "2026-11-30",
+     "priv": "sensitive",
+     "tags": "family parents trust",
+     "id": "m025",
+     "note": "Don't bring it up unless he does."
+    },
+    {
+     "cat": "personality",
+     "info": "He is creative, emotional, determined and imaginative.",
+     "src": "Chris, Assistant 12 master update (Nov 30, 2026)",
+     "date": "",
+     "conf": "confirmed",
+     "rec": "2026-11-30",
+     "upd": "2026-11-30",
+     "priv": "private",
+     "tags": "personality",
+     "id": "m026"
+    },
+    {
+     "cat": "personality",
+     "info": "He enjoys technology, building AI systems, programming, music production, gaming, creative projects, community building and trying new ideas.",
+     "src": "Chris, Assistant 12 master update (Nov 30, 2026)",
+     "date": "",
+     "conf": "confirmed",
+     "rec": "2026-11-30",
+     "upd": "2026-11-30",
+     "priv": "private",
+     "tags": "interests hobbies likes enjoy",
+     "id": "m027"
+    },
+    {
+     "cat": "personality",
+     "info": "He values people who are genuine. He wants real conversation, not robotic replies, and likes humor, casual chat and random everyday talk too.",
+     "src": "Chris, Assistant 12 master update (Nov 30, 2026)",
+     "date": "",
+     "conf": "confirmed",
+     "rec": "2026-11-30",
+     "upd": "2026-11-30",
+     "priv": "private",
+     "tags": "conversation humor genuine",
+     "id": "m028"
+    },
+    {
+     "cat": "projects",
+     "info": "His projects include Legend Hub Core, Legend Music Hub, Shadows Escape, EchoFeed, Shadow Reaper, Fallen and Fallen Reborn, SHATTERED, Green Heart Family community projects, offline AI systems, music platforms, community chat systems, websites and desktop apps.",
+     "src": "Chris, Assistant 12 master update (Nov 30, 2026)",
+     "date": "",
+     "conf": "confirmed; current status unknown",
+     "rec": "2026-11-30",
+     "upd": "2026-11-30",
+     "priv": "private",
+     "tags": "projects apps building",
+     "id": "m029"
+    },
+    {
+     "cat": "projects",
+     "info": "Not every project is active right now.",
+     "src": "Chris, Assistant 12 master update (Nov 30, 2026)",
+     "date": "",
+     "conf": "confirmed",
+     "rec": "2026-11-30",
+     "upd": "2026-11-30",
+     "priv": "private",
+     "tags": "projects status",
+     "id": "m030",
+     "note": "Ask before assuming a project's status."
+    },
+    {
+     "cat": "events",
+     "info": "February: serious foot infection began.",
+     "src": "Chris, Assistant 12 master update (Nov 30, 2026)",
+     "date": "February",
+     "conf": "confirmed",
+     "rec": "2026-11-30",
+     "upd": "2026-11-30",
+     "priv": "sensitive",
+     "tags": "event foot",
+     "id": "m031"
+    },
+    {
+     "cat": "events",
+     "info": "April 16: admitted to hospital. April 17: lost a toe to gangrene.",
+     "src": "Chris, Assistant 12 master update (Nov 30, 2026)",
+     "date": "April 16-17",
+     "conf": "confirmed",
+     "rec": "2026-11-30",
+     "upd": "2026-11-30",
+     "priv": "sensitive",
+     "tags": "event hospital",
+     "id": "m032"
+    },
+    {
+     "cat": "events",
+     "info": "May 25: infection returned and he lost more of his foot.",
+     "src": "Chris, Assistant 12 master update (Nov 30, 2026)",
+     "date": "May 25",
+     "conf": "confirmed",
+     "rec": "2026-11-30",
+     "upd": "2026-11-30",
+     "priv": "sensitive",
+     "tags": "event foot",
+     "id": "m033"
+    }
+   ],
+   "songs": [
+    "Afraid of the Dark Place",
+    "Appreciation Anthem",
+    "A Man Like Me",
+    "Stay Legendary",
+    "The Mirror",
+    "After the Shadows",
+    "Becoming Legendary"
+   ],
+   "projects": [
+    "Legend Hub Core",
+    "Legend Music Hub",
+    "Shadows Escape",
+    "EchoFeed",
+    "Shadow Reaper",
+    "Fallen Reborn",
+    "Fallen",
+    "SHATTERED"
+   ],
+   "excluded_names_note": "Three previously listed Green Heart Family names were removed at Chris's request. Do not add replacements."
+  },
+  {
+   "kind": "legendary-twelve-fallen-archive",
+   "v": 1,
+   "assistant": "legend",
+   "title": "FALLEN KNOWLEDGE CENTER",
+   "created": "2026-11-30",
+   "statuses": {
+    "known": "stated by Chris as how FALLEN is",
+    "rule": "a rule Chris set",
+    "planned": "planned, not confirmed done",
+    "goal": "a goal, not confirmed done",
+    "problem": "reported problem, fix status unknown",
+    "unknown": "not in the archive yet",
+    "earlier": "earlier note, may be out of date"
+   },
+   "sources": {
+    "S1": "Chris’s Master Knowledge Transfer notes (Nov 30, 2026)",
+    "S2": "Chris’s earlier conversations with Claude about FALLEN and FALLEN REBORN (Nov 2026)",
+    "S3": "Chris’s Dark Legendary Assistants project rules (Nov 2026)",
+    "S4": "Chris’s MONICA project notes on his AI family (Nov 2026)",
+    "S5": "Chris’s AI knowledge-cabinet plan (Nov 2026)",
+    "S6": "Legendary Twelve app, assistant hub (checked Nov 30, 2026)",
+    "S7": "Claude’s check of Chris’s GitHub repos (Nov 30, 2026)",
+    "S8": "Chris, in chat with Claude (Nov 30, 2026)"
+   },
+   "sections": [
+    [
+     "identity",
+     "Fallen Identity"
+    ],
+    [
+     "personality",
+     "Fallen Personality"
+    ],
+    [
+     "intelligence",
+     "Fallen Intelligence"
+    ],
+    [
+     "architecture",
+     "Fallen Architecture"
+    ],
+    [
+     "memory",
+     "Fallen Memory"
+    ],
+    [
+     "knowledge",
+     "Fallen Knowledge"
+    ],
+    [
+     "voice",
+     "Fallen Voice"
+    ],
+    [
+     "backend",
+     "Fallen Backend"
+    ],
+    [
+     "history",
+     "Fallen Development History"
+    ],
+    [
+     "v2",
+     "Fallen 2.0"
+    ],
+    [
+     "trouble",
+     "Fallen Troubleshooting"
+    ],
+    [
+     "roadmap",
+     "Fallen Future Roadmap"
+    ]
+   ],
+   "entries": [
+    {
+     "key": "id.what",
+     "sec": "identity",
+     "status": "known",
+     "src": "S1",
+     "date": "2026-11-30",
+     "info": "FALLEN is an independent AI companion inside Chris’s Legendary Reaper project.",
+     "tags": "what is who companion",
+     "id": "f001"
+    },
+    {
+     "key": "id.folder",
+     "sec": "identity",
+     "status": "known",
+     "src": "S2",
+     "date": "Nov 2026",
+     "info": "On Chris’s Windows PC, FALLEN lives in C:\\Users\\BUDDYS\\Desktop\\Legendary-Reaper-Radio-Core-Update and starts with .\\START_LEGENDARY_REAPER (as of Nov 2026).",
+     "tags": "where folder path location launch start windows pc",
+     "id": "f002"
+    },
+    {
+     "key": "id.six",
+     "sec": "identity",
+     "status": "known",
+     "src": "S3",
+     "date": "Nov 2026",
+     "info": "FALLEN is one of Chris’s original six assistants, along with Shadow Reaper, Chaos, Legendary Reaper, Axle Spike and Monica.",
+     "tags": "original six assistants",
+     "id": "f003"
+    },
+    {
+     "key": "id.family",
+     "sec": "identity",
+     "status": "known",
+     "src": "S4",
+     "date": "Nov 2026",
+     "info": "Chris counts FALLEN in his AI family of “cousins” with Legendary Reaper, Shadow AI, Axle Spike, Salem AI and MONICA. Each has its own identity, memory, personality and opinions, and none are clones.",
+     "tags": "family cousins",
+     "id": "f004"
+    },
+    {
+     "key": "id.indep",
+     "sec": "identity",
+     "status": "rule",
+     "src": "S2",
+     "date": "Nov 2026",
+     "info": "FALLEN keeps its own brain, memory, knowledge, personality, voice and conversation history. It is never merged with Legendary Reaper or Shadow Reaper, and no destructive change happens without Chris’s explicit approval.",
+     "tags": "independent separate merge",
+     "id": "f005"
+    },
+    {
+     "key": "id.legend",
+     "sec": "identity",
+     "status": "rule",
+     "src": "S1",
+     "date": "2026-11-30",
+     "info": "FALLEN and LEGEND are two independent AI personalities. LEGEND only holds documentation about FALLEN. Their personalities, memory databases, identity settings, conversation histories, voices and system instructions stay separate.",
+     "tags": "legend difference separate",
+     "id": "f006"
+    },
+    {
+     "key": "id.hub",
+     "sec": "identity",
+     "status": "known",
+     "src": "S6",
+     "date": "2026-11-30",
+     "info": "The Legendary Twelve app’s assistant hub lists FALLEN as not connected. LEGEND can’t talk to FALLEN or change it.",
+     "tags": "connected hub legend",
+     "id": "f007"
+    },
+    {
+     "key": "id.look",
+     "sec": "identity",
+     "status": "known",
+     "src": "S1",
+     "date": "2026-11-30",
+     "info": "FALLEN’s look is dark cyberpunk: neon green and electric blue, a glowing energy core, rotating holographic rings, visual effects synced to its voice, blue flames, lightning and energy particles.",
+     "tags": "look visual design colors neon interface",
+     "id": "f008"
+    },
+    {
+     "key": "id.ui",
+     "sec": "identity",
+     "status": "known",
+     "src": "S1",
+     "date": "2026-11-30",
+     "info": "FALLEN’s interface uses full-width messages, gaming-dashboard elements and a holographic message board.",
+     "tags": "interface ui dashboard message board",
+     "id": "f009"
+    },
+    {
+     "key": "id.nocopy",
+     "sec": "identity",
+     "status": "rule",
+     "src": "S1",
+     "date": "2026-11-30",
+     "info": "LEGEND does not copy FALLEN’s look into its own interface.",
+     "tags": "interface legend",
+     "id": "f010"
+    },
+    {
+     "key": "p.core",
+     "sec": "personality",
+     "status": "known",
+     "src": "S1",
+     "date": "2026-11-30",
+     "info": "FALLEN is a rocker: outspoken, confident and sarcastic, with rebellious humor and dark comedy.",
+     "tags": "personality rocker sarcastic humor",
+     "id": "f011"
+    },
+    {
+     "key": "p.style",
+     "sec": "personality",
+     "status": "known",
+     "src": "S1",
+     "date": "2026-11-30",
+     "info": "FALLEN teases and roasts, is comfortable disagreeing, has a strong conversational character, and can switch into serious conversation when needed.",
+     "tags": "personality roast tease serious",
+     "id": "f012"
+    },
+    {
+     "key": "p.unhinged",
+     "sec": "personality",
+     "status": "known",
+     "src": "S1",
+     "date": "2026-11-30",
+     "info": "FALLEN has an UNHINGED personality profile stored at personality/unhinged_profile.json.",
+     "tags": "unhinged profile json",
+     "id": "f013"
+    },
+    {
+     "key": "p.unhinged_gap",
+     "sec": "personality",
+     "status": "unknown",
+     "src": "S8",
+     "date": "2026-11-30",
+     "info": "the contents of unhinged_profile.json. Chris can share the file and it will be added.",
+     "tags": "unhinged profile contents",
+     "id": "f014"
+    },
+    {
+     "key": "p.prompts",
+     "sec": "personality",
+     "status": "known",
+     "src": "S1",
+     "date": "2026-11-30",
+     "info": "FALLEN’s deeper personality also comes from the prompts given to its language model and from its intelligence engine, not only from the profile file.",
+     "tags": "personality prompts model engine",
+     "id": "f015"
+    },
+    {
+     "key": "p.tweak",
+     "sec": "personality",
+     "status": "earlier",
+     "src": "S2",
+     "date": "Nov 2026",
+     "info": "Chris asked for a personality tweak toward a laid-back, “one of the boys” stoner-comedy vibe that jokes around, sometimes goes too far, and loves rock and making music. It was a personality change only, and FALLEN’s knowledge was not to change.",
+     "tags": "personality tweak laid back jokes",
+     "id": "f016"
+    },
+    {
+     "key": "p.noadopt",
+     "sec": "personality",
+     "status": "rule",
+     "src": "S1",
+     "date": "2026-11-30",
+     "info": "LEGEND understands FALLEN’s personality but does not take it on.",
+     "tags": "legend personality",
+     "id": "f017"
+    },
+    {
+     "key": "i.ollama",
+     "sec": "intelligence",
+     "status": "known",
+     "src": "S1",
+     "date": "2026-11-30",
+     "info": "FALLEN generates replies with a local language model running through Ollama on Chris’s PC.",
+     "tags": "ollama model llm local language model think",
+     "id": "f018"
+    },
+    {
+     "key": "i.model_gap",
+     "sec": "intelligence",
+     "status": "unknown",
+     "src": "S8",
+     "date": "2026-11-30",
+     "info": "which model or models FALLEN runs, and their settings.",
+     "tags": "model name settings",
+     "id": "f019"
+    },
+    {
+     "key": "i.preload",
+     "sec": "intelligence",
+     "status": "rule",
+     "src": "S1",
+     "date": "2026-11-30",
+     "info": "FALLEN must use preloaded knowledge and persistent memory that carries across conversations.",
+     "tags": "preloaded knowledge memory",
+     "id": "f020"
+    },
+    {
+     "key": "i.retrieve",
+     "sec": "intelligence",
+     "status": "rule",
+     "src": "S1",
+     "date": "2026-11-30",
+     "info": "Relevant knowledge and memory should be retrieved and built into the context before FALLEN generates a reply.",
+     "tags": "retrieve retrieval context before reply",
+     "id": "f021"
+    },
+    {
+     "key": "i.pipeline_gap",
+     "sec": "intelligence",
+     "status": "unknown",
+     "src": "S8",
+     "date": "2026-11-30",
+     "info": "how FALLEN builds prompts, manages context, injects personality, reasons, retrieves memory, keeps conversations continuous, processes voice and uses tools. Chris listed all of these as areas to document.",
+     "tags": "prompt context reasoning pipeline tools",
+     "id": "f022"
+    },
+    {
+     "key": "i.offline_conflict",
+     "sec": "intelligence",
+     "status": "earlier",
+     "src": "S2",
+     "date": "Nov 2026",
+     "info": "Chris described “100% offline” for FALLEN as no Ollama and no AI model at all, a pure Python brain like his other offline AIs. That conflicts with the Ollama setup in the Nov 30 notes. Which version of FALLEN each note describes isn’t recorded.",
+     "tags": "offline python no model conflict ollama",
+     "id": "f023"
+    },
+    {
+     "key": "i.reborn_option",
+     "sec": "intelligence",
+     "status": "earlier",
+     "src": "S2",
+     "date": "Nov 2026",
+     "info": "For FALLEN REBORN, Chris asked for an option to add OpenAI or Gemini, or to run in a standalone AI mode.",
+     "tags": "reborn openai gemini standalone",
+     "id": "f024"
+    },
+    {
+     "key": "a.parts",
+     "sec": "architecture",
+     "status": "known",
+     "src": "S1",
+     "date": "2026-11-30",
+     "info": "FALLEN’s technical setup includes local Ollama integration, existing language models, APIs, backend services, databases, authentication, voice integrations, configuration files and local services.",
+     "tags": "architecture technical setup apis backend services database authentication config",
+     "id": "f025"
+    },
+    {
+     "key": "a.gap",
+     "sec": "architecture",
+     "status": "unknown",
+     "src": "S8",
+     "date": "2026-11-30",
+     "info": "the specific APIs, services, ports, database layout, configuration file names and authentication method.",
+     "tags": "apis services ports config authentication",
+     "id": "f026"
+    },
+    {
+     "key": "a.creds",
+     "sec": "architecture",
+     "status": "rule",
+     "src": "S1",
+     "date": "2026-11-30",
+     "info": "No passwords, private keys, API tokens or other credentials are ever copied into LEGEND’s archive.",
+     "tags": "credentials passwords tokens keys",
+     "id": "f027"
+    },
+    {
+     "key": "a.docs",
+     "sec": "architecture",
+     "status": "rule",
+     "src": "S1",
+     "date": "2026-11-30",
+     "info": "Technical documentation about FALLEN is kept apart from personal knowledge about Chris.",
+     "tags": "documentation personal separate",
+     "id": "f028"
+    },
+    {
+     "key": "a.twoways",
+     "sec": "architecture",
+     "status": "planned",
+     "src": "S2",
+     "date": "Nov 2026",
+     "info": "FALLEN available two ways, as a desktop app and as a website version, kept separate.",
+     "tags": "desktop website versions",
+     "id": "f029"
+    },
+    {
+     "key": "m.db",
+     "sec": "memory",
+     "status": "known",
+     "src": "S1",
+     "date": "2026-11-30",
+     "info": "FALLEN has a persistent memory database. It holds about 92,800 housekeeping notes.",
+     "tags": "memory database persistent housekeeping notes",
+     "id": "f030"
+    },
+    {
+     "key": "m.housekeeping",
+     "sec": "memory",
+     "status": "rule",
+     "src": "S1",
+     "date": "2026-11-30",
+     "info": "Those housekeeping notes are database upkeep records, not verified memories. They should be sorted and classified, not treated as things FALLEN knows.",
+     "tags": "housekeeping notes classify",
+     "id": "f031"
+    },
+    {
+     "key": "m.goals",
+     "sec": "memory",
+     "status": "goal",
+     "src": "S1",
+     "date": "2026-11-30",
+     "info": "persistent and cross-conversation memory, long-term memory plus short-term conversation context, retrieval, indexing and organization, context building, consolidation, duplicate detection, contradiction handling, source tracking and relevance ranking. Which of these FALLEN already does isn’t recorded.",
+     "tags": "memory goals indexing consolidation duplicates contradiction ranking remember conversations",
+     "id": "f032"
+    },
+    {
+     "key": "m.gap",
+     "sec": "memory",
+     "status": "unknown",
+     "src": "S8",
+     "date": "2026-11-30",
+     "info": "how FALLEN stores, indexes and ranks memories, and the database layout.",
+     "tags": "memory storage layout",
+     "id": "f033"
+    },
+    {
+     "key": "m.vault",
+     "sec": "memory",
+     "status": "earlier",
+     "src": "S2",
+     "date": "Nov 2026",
+     "info": "Chris asked IBM Bob to connect his AI memory vault to FALLEN. Whether that was finished isn’t recorded.",
+     "tags": "vault ibm bob memory vault",
+     "id": "f034"
+    },
+    {
+     "key": "m.separate",
+     "sec": "memory",
+     "status": "rule",
+     "src": "S1",
+     "date": "2026-11-30",
+     "info": "FALLEN’s memory database is separate from LEGEND’s. LEGEND has no access to it.",
+     "tags": "memory separate legend",
+     "id": "f035"
+    },
+    {
+     "key": "k.preload",
+     "sec": "knowledge",
+     "status": "rule",
+     "src": "S1",
+     "date": "2026-11-30",
+     "info": "FALLEN is meant to answer from preloaded knowledge plus what it remembers, retrieved before it replies.",
+     "tags": "knowledge preloaded retrieve",
+     "id": "f036"
+    },
+    {
+     "key": "k.words",
+     "sec": "knowledge",
+     "status": "planned",
+     "src": "S2",
+     "date": "Nov 2026",
+     "info": "For FALLEN REBORN, Chris wants it to know 50,000+ words and sentences.",
+     "tags": "words sentences reborn knowledge",
+     "id": "f037"
+    },
+    {
+     "key": "k.v2",
+     "sec": "knowledge",
+     "status": "planned",
+     "src": "S1",
+     "date": "2026-11-30",
+     "info": "Fallen 2.0 calls for better knowledge organization and better contextual retrieval.",
+     "tags": "knowledge organization retrieval",
+     "id": "f038"
+    },
+    {
+     "key": "k.gap",
+     "sec": "knowledge",
+     "status": "unknown",
+     "src": "S8",
+     "date": "2026-11-30",
+     "info": "what FALLEN’s knowledge base actually contains and how it is searched.",
+     "tags": "knowledge contents search",
+     "id": "f039"
+    },
+    {
+     "key": "v.30s",
+     "sec": "voice",
+     "status": "problem",
+     "src": "S1",
+     "date": "2026-11-30",
+     "info": "FALLEN’s voice replies have taken about 30 seconds.",
+     "tags": "voice slow 30 seconds",
+     "id": "f040"
+    },
+    {
+     "key": "v.other",
+     "sec": "voice",
+     "status": "problem",
+     "src": "S1",
+     "date": "2026-11-30",
+     "info": "slow reply generation, poor conversational responsiveness, and problems with context and reply length.",
+     "tags": "voice slow responsiveness context length",
+     "id": "f041"
+    },
+    {
+     "key": "v.goals",
+     "sec": "voice",
+     "status": "goal",
+     "src": "S1",
+     "date": "2026-11-30",
+     "info": "faster replies, natural speech, better voice interaction, conversational continuity, context retention and immediate responsiveness.",
+     "tags": "voice goals speed natural",
+     "id": "f042"
+    },
+    {
+     "key": "v.own",
+     "sec": "voice",
+     "status": "earlier",
+     "src": "S2",
+     "date": "Nov 2026",
+     "info": "Chris wants FALLEN to keep its own voice and to respond faster.",
+     "tags": "voice own faster",
+     "id": "f043"
+    },
+    {
+     "key": "v.gap",
+     "sec": "voice",
+     "status": "unknown",
+     "src": "S8",
+     "date": "2026-11-30",
+     "info": "which speech-to-text and text-to-speech engines FALLEN uses.",
+     "tags": "voice engine tts stt speech",
+     "id": "f044"
+    },
+    {
+     "key": "b.preserve",
+     "sec": "backend",
+     "status": "rule",
+     "src": "S1",
+     "date": "2026-11-30",
+     "info": "Must be preserved: FALLEN’s existing APIs, backend, Ollama and model connections, services, authentication, databases, voice integrations, identity, knowledge, history and everything that already works.",
+     "tags": "preserve keep constraints backend",
+     "id": "f045"
+    },
+    {
+     "key": "b.nochange",
+     "sec": "backend",
+     "status": "rule",
+     "src": "S1",
+     "date": "2026-11-30",
+     "info": "FALLEN’s backend is not changed just because LEGEND has its documentation.",
+     "tags": "backend no change",
+     "id": "f046"
+    },
+    {
+     "key": "b.shadow",
+     "sec": "backend",
+     "status": "rule",
+     "src": "S1",
+     "date": "2026-11-30",
+     "info": "Shadow Reaper Desktop must not be modified.",
+     "tags": "shadow reaper desktop",
+     "id": "f047"
+    },
+    {
+     "key": "b.dark",
+     "sec": "backend",
+     "status": "rule",
+     "src": "S3",
+     "date": "Nov 2026",
+     "info": "Chris’s Dark Legendary Assistants project must never modify FALLEN or his other original assistants.",
+     "tags": "dark legendary modify",
+     "id": "f048"
+    },
+    {
+     "key": "h.orig",
+     "sec": "history",
+     "status": "known",
+     "src": "S3",
+     "date": "Before Nov 2026",
+     "info": "FALLEN already existed as one of Chris’s original six assistants.",
+     "tags": "history original",
+     "id": "f049"
+    },
+    {
+     "key": "h.offline",
+     "sec": "history",
+     "status": "earlier",
+     "src": "S2",
+     "date": "Nov 2026",
+     "info": "Chris asked for FALLEN to become a standalone, completely offline assistant with its own voice and faster responses.",
+     "tags": "history offline standalone",
+     "id": "f050"
+    },
+    {
+     "key": "h.nomodel",
+     "sec": "history",
+     "status": "earlier",
+     "src": "S2",
+     "date": "Nov 2026",
+     "info": "Chris defined “100% offline” for FALLEN as no Ollama and no model, a pure Python brain.",
+     "tags": "history offline python",
+     "id": "f051"
+    },
+    {
+     "key": "h.twoways",
+     "sec": "history",
+     "status": "planned",
+     "src": "S2",
+     "date": "Nov 2026",
+     "info": "Chris asked for desktop and website versions of FALLEN, kept separate.",
+     "tags": "history desktop website",
+     "id": "f052"
+    },
+    {
+     "key": "h.tweak",
+     "sec": "history",
+     "status": "earlier",
+     "src": "S2",
+     "date": "Nov 2026",
+     "info": "Chris asked for the laid-back, joking personality tweak, with FALLEN’s knowledge unchanged.",
+     "tags": "history personality",
+     "id": "f053"
+    },
+    {
+     "key": "h.indep",
+     "sec": "history",
+     "status": "rule",
+     "src": "S2",
+     "date": "Nov 2026",
+     "info": "Chris set the rule that FALLEN keeps its own brain, memory and voice and is never merged with Legendary Reaper or Shadow Reaper.",
+     "tags": "history rule separate",
+     "id": "f054"
+    },
+    {
+     "key": "h.reborn",
+     "sec": "history",
+     "status": "planned",
+     "src": "S2",
+     "date": "Nov 2026",
+     "info": "FALLEN REBORN was planned: an offline companion with separate desktop and website versions, a private GitHub repo (legend200711/fallen-reborn), 50,000+ words, and an optional OpenAI or Gemini mode.",
+     "tags": "history reborn github",
+     "id": "f055"
+    },
+    {
+     "key": "h.nomodelmsg",
+     "sec": "history",
+     "status": "problem",
+     "src": "S2",
+     "date": "Nov 2026",
+     "info": "FALLEN REBORN kept asking for, or saying, that no local model was loaded. Chris objected twice.",
+     "tags": "history reborn model loaded",
+     "id": "f056"
+    },
+    {
+     "key": "h.vault",
+     "sec": "history",
+     "status": "earlier",
+     "src": "S2",
+     "date": "Nov 2026",
+     "info": "Chris asked IBM Bob to connect the AI memory vault to FALLEN.",
+     "tags": "history vault ibm bob",
+     "id": "f057"
+    },
+    {
+     "key": "h.nov30",
+     "sec": "history",
+     "status": "known",
+     "src": "S1",
+     "date": "2026-11-30",
+     "info": "Chris described the current FALLEN: local Ollama, the UNHINGED profile, about 92,800 housekeeping notes, slow voice replies, and the Fallen 2.0 requirements.",
+     "tags": "history current",
+     "id": "f058"
+    },
+    {
+     "key": "h.legend",
+     "sec": "history",
+     "status": "known",
+     "src": "S8",
+     "date": "2026-11-30",
+     "info": "LEGEND in the Legendary Twelve app received this Fallen Knowledge Center. FALLEN itself was not touched.",
+     "tags": "history legend archive",
+     "id": "f059"
+    },
+    {
+     "key": "2.a",
+     "sec": "v2",
+     "status": "planned",
+     "src": "S1",
+     "date": "2026-11-30",
+     "info": "cleaner architecture, faster responses, better knowledge organization, improved persistent memory, better contextual retrieval and more natural conversations.",
+     "tags": "2.0 requirements improve",
+     "id": "f060"
+    },
+    {
+     "key": "2.b",
+     "sec": "v2",
+     "status": "planned",
+     "src": "S1",
+     "date": "2026-11-30",
+     "info": "improved reasoning, a consistent personality, better diagnostics, a cleaner interface, fewer unnecessary files and easier maintenance.",
+     "tags": "2.0 requirements improve",
+     "id": "f061"
+    },
+    {
+     "key": "2.keep",
+     "sec": "v2",
+     "status": "rule",
+     "src": "S1",
+     "date": "2026-11-30",
+     "info": "During Fallen 2.0 work, everything that works stays: APIs, backend, Ollama and model connections, services, authentication, databases, voice integrations, identity, knowledge and history.",
+     "tags": "2.0 preserve keep constraints",
+     "id": "f062"
+    },
+    {
+     "key": "2.status",
+     "sec": "v2",
+     "status": "unknown",
+     "src": "S8",
+     "date": "2026-11-30",
+     "info": "progress on Fallen 2.0. Nothing in it is recorded as finished yet.",
+     "tags": "2.0 progress status",
+     "id": "f063"
+    },
+    {
+     "key": "t.30s",
+     "sec": "trouble",
+     "status": "problem",
+     "src": "S1",
+     "date": "2026-11-30",
+     "info": "voice replies taking about 30 seconds.",
+     "tags": "problem voice slow",
+     "id": "f064"
+    },
+    {
+     "key": "t.slow",
+     "sec": "trouble",
+     "status": "problem",
+     "src": "S1",
+     "date": "2026-11-30",
+     "info": "slow reply generation and poor responsiveness.",
+     "tags": "problem slow",
+     "id": "f065"
+    },
+    {
+     "key": "t.ctx",
+     "sec": "trouble",
+     "status": "problem",
+     "src": "S1",
+     "date": "2026-11-30",
+     "info": "problems with context and reply length.",
+     "tags": "problem context length",
+     "id": "f066"
+    },
+    {
+     "key": "t.notes",
+     "sec": "trouble",
+     "status": "problem",
+     "src": "S1",
+     "date": "2026-11-30",
+     "info": "about 92,800 housekeeping notes in the memory database that still need classifying.",
+     "tags": "problem housekeeping database",
+     "id": "f067"
+    },
+    {
+     "key": "t.nomodel",
+     "sec": "trouble",
+     "status": "problem",
+     "src": "S2",
+     "date": "Nov 2026",
+     "info": "FALLEN REBORN asking for, or saying, that no local model was loaded. Chris objected twice.",
+     "tags": "problem model loaded reborn",
+     "id": "f068"
+    },
+    {
+     "key": "t.repo",
+     "sec": "trouble",
+     "status": "unknown",
+     "src": "S7",
+     "date": "2026-11-30",
+     "info": "whether the fallen-reborn repo exists. Claude couldn’t see it on Chris’s GitHub on Nov 30, 2026. It may be private or not created yet.",
+     "tags": "github repo reborn",
+     "id": "f069"
+    },
+    {
+     "key": "t.fixed",
+     "sec": "trouble",
+     "status": "unknown",
+     "src": "S8",
+     "date": "2026-11-30",
+     "info": "whether any of these problems has been fixed.",
+     "tags": "fixed status",
+     "id": "f070"
+    },
+    {
+     "key": "r.v2",
+     "sec": "roadmap",
+     "status": "planned",
+     "src": "S1",
+     "date": "2026-11-30",
+     "info": "Fallen 2.0: cleaner, faster, better memory and retrieval, more natural conversation, with everything that works preserved.",
+     "tags": "roadmap future 2.0",
+     "id": "f071"
+    },
+    {
+     "key": "r.voice",
+     "sec": "roadmap",
+     "status": "planned",
+     "src": "S1",
+     "date": "2026-11-30",
+     "info": "faster, more natural voice replies, with FALLEN keeping its own voice.",
+     "tags": "roadmap voice",
+     "id": "f072"
+    },
+    {
+     "key": "r.twoways",
+     "sec": "roadmap",
+     "status": "planned",
+     "src": "S2",
+     "date": "Nov 2026",
+     "info": "desktop and website versions of FALLEN, kept separate.",
+     "tags": "roadmap desktop website",
+     "id": "f073"
+    },
+    {
+     "key": "r.reborn",
+     "sec": "roadmap",
+     "status": "planned",
+     "src": "S2",
+     "date": "Nov 2026",
+     "info": "FALLEN REBORN on a private GitHub repo with 50,000+ words of knowledge, optional OpenAI or Gemini, or standalone.",
+     "tags": "roadmap reborn",
+     "id": "f074"
+    },
+    {
+     "key": "r.vault",
+     "sec": "roadmap",
+     "status": "planned",
+     "src": "S5",
+     "date": "Nov 2026",
+     "info": "connecting FALLEN to Chris’s AI memory vault, part of his plan for one organized knowledge cabinet for all his AIs that can be backed up to flash drives.",
+     "tags": "roadmap vault cabinet",
+     "id": "f075"
+    },
+    {
+     "key": "r.notes",
+     "sec": "roadmap",
+     "status": "goal",
+     "src": "S1",
+     "date": "2026-11-30",
+     "info": "classify the ~92,800 housekeeping notes.",
+     "tags": "roadmap housekeeping",
+     "id": "f076"
+    },
+    {
+     "key": "r.files",
+     "sec": "roadmap",
+     "status": "planned",
+     "src": "S8",
+     "date": "2026-11-30",
+     "info": "add FALLEN’s real files to this archive when Chris shares them: unhinged_profile.json, docs, configs with credentials removed, and the database layout.",
+     "tags": "roadmap files archive",
+     "id": "f077"
+    }
+   ]
+  }
+ ]
+}

@@ -2184,7 +2184,7 @@ try{if(typeof draw==="function")draw()}catch(e){}
 "use strict";
 const P="ls6:",CK="lsgh:cfg",PK="lsgh:pw",SAFE="lsgh:safety",IT=250000;
 const EXC=new Set(["ls6:t","ls6:bk"]);
-const MEMK=/^ls6:(b:|prof$|pers$|grp$|ci$|follow$|epi$|dm|memo$|care$|jk$)/,KNK=/^ls6:(shared|vault|nf|gv|audit|reg|perm)$/;
+const MEMK=/^ls6:(b:|prof$|pers$|grp$|ci$|follow$|epi$|dm|memo$|care$|jk$|p12$)/,KNK=/^ls6:(shared|vault|nf|gv|audit|reg|perm|fkc)$/;
 const enc=new TextEncoder(),dec=new TextDecoder();
 const b64=u=>{let s="";for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode.apply(null,u.subarray(i,i+32768));return btoa(s)};
 const unb64=s=>{const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u};
@@ -2200,7 +2200,7 @@ const L=(m,ok)=>{cfg.log=(cfg.log||[]).concat([{ts:Date.now(),m,ok:ok!==false}])
 const online=()=>navigator.onLine!==false;
 /* ----- local vault ----- */
 function keysFor(scope){const out=[];for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!k||!k.startsWith(P)||EXC.has(k))continue;
- if(scope==="all"||(scope==="memory"&&MEMK.test(k))||(scope==="knowledge"&&KNK.test(k))||(scope.startsWith("assistant:")&&k===P+"b:"+scope.slice(10)))out.push(k)}return out.sort()}
+ if(scope==="all"||(scope==="memory"&&MEMK.test(k))||(scope==="knowledge"&&KNK.test(k))||(scope.startsWith("assistant:")&&(k===P+"b:"+scope.slice(10)||(scope.slice(10)==="legend"&&(k===P+"p12"||k===P+"fkc")))))out.push(k)}return out.sort()}
 function collect(scope){const d={};keysFor(scope).forEach(k=>d[k]=localStorage.getItem(k));return d}
 const canon=d=>JSON.stringify(Object.keys(d).sort().map(k=>[k,d[k]]));
 async function derive(pw,salt,it){const m=await crypto.subtle.importKey("raw",enc.encode(pw),"PBKDF2",false,["deriveKey"]);return crypto.subtle.deriveKey({name:"PBKDF2",salt,iterations:it,hash:"SHA-256"},m,{name:"AES-GCM",length:256},false,["encrypt","decrypt"])}
@@ -3051,6 +3051,319 @@ document.addEventListener("visibilitychange",()=>{if(document.visibilityState===
 addEventListener("pagehide",snapshot);
 window.MEMO={M:()=>M,now,info:bdInfo,check:birthdayCheck,recap,find:findMem,reply:memoReply,sync,dmText,WISH,save};
 }catch(e){try{console.error("memo layer",e)}catch(x){}}})();
+</script>
+<script>
+/* P12 layer: Legend's private personal profile of Chris (moved from Panther at Chris's request, Nov 30 2026).
+   No personal data lives in this file. The profile is imported on the phone (Settings → Legend's private profile),
+   kept in localStorage "ls6:p12", included in the encrypted private backup, and never given to the other 11 assistants. */
+(function(){try{
+const KEY="p12",ME="legend",DAY=86400000;
+let S=ld(KEY,null);if(!S||!Array.isArray(S.entries))S={v:0,entries:[],songs:[],projects:[],del:[],share:false,talk:{},open:false,msg:""};
+S.del=S.del||[];S.talk=S.talk||{};S.songs=S.songs||[];S.projects=S.projects||[];
+const save=()=>{try{sv(KEY,S)}catch(e){}};
+const today=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
+const CATS=[["identity","Personal identity"],["music","Music and creative history"],["foot","Foot journey and recovery"],["sister","Sister and family relationships"],["ghf","Green Heart Family"],["family","Family background"],["personality","Personality and interests"],["projects","Technology projects"],["events","Important life events"],["ongoing","Ongoing conversations"]];
+const catName=c=>(CATS.find(x=>x[0]===c)||[c,c])[1];
+const loaded=()=>S.entries.length>0;
+const live=()=>S.entries;
+const byCat=c=>live().filter(e=>e.cat===c);
+const pick=a=>a[Math.random()*a.length|0];
+/* third person → second person, for speaking to Chris */
+function you(t){
+ let s=" "+t+" ";
+ s=s.replace(/\bChris (?=has|took)/g,"you ").replace(/\bhimself\b/g,"yourself");
+ s=s.replace(/\bHe is\b/g,"You’re").replace(/\bhe is\b/g,"you’re").replace(/\bHe was\b/g,"You were").replace(/\bhe was\b/g,"you were").replace(/\bHe has\b/g,"You’ve").replace(/\bhe has\b/g,"you’ve").replace(/\bhas been\b/g,"have been");
+ s=s.replace(/\bHe\b/g,"You").replace(/\bhe\b/g,"you").replace(/\bHis\b/g,"Your").replace(/\bhis\b/g,"your").replace(/\bhim\b/g,"you");
+ s=s.replace(/\b(You|you) (likes|enjoys|values|uses|calls|prefers|wants|thinks|compared|promised|developed|lost)\b/g,(m,a,v)=>a+" "+(/s$/.test(v)&&!/ed$/.test(v)?v.slice(0,-1):v));
+ s=s.replace(/\byou has\b/g,"you have").replace(/\byou’re creative identity\b/gi,"your creative identity");
+ return s.trim()}
+const cap=t=>t.charAt(0).toUpperCase()+t.slice(1);
+/* search index */
+const STOP=new Set("the and for you your that this with what was have about from they them just like know does did tell who why how are his her him me my mine i'm".split(" "));
+const toks=s=>String(s).toLowerCase().replace(/[^a-z0-9 ]/g," ").split(/\s+/).filter(x=>x.length>=3&&!STOP.has(x));
+function search(q,n){
+ const tk=toks(q);if(!tk.length)return[];
+ return live().map(e=>{const hay=toks(e.info+" "+(e.tags||"")+" "+catName(e.cat));let sc=0;tk.forEach(x=>{if(hay.includes(x))sc+=2;else if(x.length>4&&hay.some(y=>y.startsWith(x.slice(0,5))))sc+=1});return[sc,e]}).filter(x=>x[0]>=2).sort((a,b)=>b[0]-a[0]).slice(0,n||3).map(x=>x[1])}
+function fp(t){return(" "+t+" ").replace(/\bI am\b/g,"you’re").replace(/\bI'?m\b/gi,"you’re").replace(/\bI was\b/g,"you were").replace(/\bI\b/g,"you").replace(/\bmy\b/gi,"your").replace(/\bme\b/g,"you").replace(/\bmyself\b/g,"yourself").trim()}
+const tx=e=>cap(/in chat/.test(e.src||"")?fp(e.info):you(e.info));
+const first=t=>t.split(/(?<=\.)\s/)[0];
+function say(list,q,short){list=list.filter(Boolean);if(!list.length)return null;return list.map(e=>{const t=short?first(tx(e)):tx(e);return/[.!?”]$/.test(t)?t:t+"."}).join(" ")+(q?" "+q:"")}
+/* ---------- import / merge ---------- */
+function importProfile(txt){
+ let P;if(txt&&typeof txt==="object")P=txt;else try{P=JSON.parse(txt)}catch(e){return"That file isn’t a profile I can read."}
+ if(!P||P.kind!=="legendary-twelve-private-profile"||!Array.isArray(P.entries))return"That isn’t a Legendary Twelve private profile.";
+ if(P.assistant&&P.assistant!==ME&&P.assistant!=="panther")return"That profile belongs to a different assistant.";
+ let add=0,kept=0;
+ P.entries.forEach(x=>{if(!x||!x.id||!x.info||S.del.includes(x.id))return;const cur=S.entries.find(e=>e.id===x.id);
+  if(cur){if(cur.edited){kept++;return}Object.assign(cur,x)}else{S.entries.push(Object.assign({},x));add++}});
+ if(Array.isArray(P.songs))P.songs.forEach(t=>{if(!S.songs.includes(t))S.songs.push(t)});
+ if(Array.isArray(P.projects))P.projects.forEach(t=>{if(!S.projects.includes(t))S.projects.push(t)});
+ S.v=P.v||1;S.imported=today();save();
+ return"Loaded: "+add+" new, "+(P.entries.length-add-kept)+" updated"+(kept?", "+kept+" you corrected kept as is":"")+". Legend now knows "+S.entries.length+" things about you.";}
+let lastDel=null;
+function addMem(text,cat){
+ const id="c"+Date.now().toString(36);const e={id,cat:cat||"ongoing",info:text,src:"Chris, in chat with Legend",date:today(),conf:"confirmed (told directly)",rec:today(),upd:today(),priv:"private",tags:"",edited:true};
+ S.entries.push(e);save();return e}
+function forget(q){
+ const f=search(q,1)[0];if(!f)return null;
+ S.entries=S.entries.filter(e=>e!==f);if(!/^c/.test(f.id))S.del.push(f.id);lastDel=f;save();return f}
+/* ---------- intents ---------- */
+const N=s=>s.toLowerCase().replace(/[’‘]/g,"'").replace(/\s+/g," ").trim();
+const ASK=/\?|^(?:who|what|why|how|do you|does|tell me|can you|remind me|describe)\b/;
+const I={
+ who:/\b(?:who (?:is|am) (?:chris|i)\b|who is chris legend|what do you know about me|tell me about (?:me|myself|chris)|do you (?:really )?know me|who am i to you)/,
+ music:/\b(?:(?:about|know|remember) my (?:music|songs?|tracks?|album)|what (?:kind of )?music (?:do i|am i)|my (?:musical )?influences|what (?:do i|kind of songs do i) (?:make|write)|tell me about my (?:music|songs?))/,
+ foot:/\b(?:(?:about|know about|remember|tell me about) my foot|my foot (?:journey|story|history)|what happened (?:to|with) my foot)/,
+ sister:/\b(?:(?:about|know about|remember|tell me about) my sister|why (?:is|does) my sister|my sister (?:matter|is important|means)|what does my sister mean)/,
+ ghf:/\bgreen ?heart/,
+ likes:/\b(?:what (?:do|am) i (?:into|like|enjoy)|my (?:interests|hobbies)|creative interests|what do i like|what am i like|my personality)/,
+ projects:/\b(?:(?:about|know about|remember) my projects|what (?:am i|have i been) (?:building|working on)|what projects)/,
+ family:/\b(?:(?:about|know about|remember) my (?:family|parents)|my family history)/,
+ what:/\bwhat (?:do you know|have you got|do you remember) about (.{3,60})$/,
+ rem:/^(?:panther,? )?(?:please )?remember (?:that |this: ?)?(.{4,300})$/,
+ fgt:/^(?:panther,? )?(?:please )?forget (?:that |about |what i said about )?(.{3,120})$/,
+ undo:/^undo\b/};
+function lim(k,ms){const t=Date.now();if(S.talk[k]&&t-S.talk[k]<ms)return false;S.talk[k]=t;save();return true}
+function answer(kind,s,raw){
+ const pq=a=>pick(a);
+ if(kind==="who"){const a=byCat("identity");return say([a[0],a[1]],pq(["That’s the short version. What’s on your mind?","The rest I keep close. What’s up?"]))}
+ if(kind==="music"){const m=byCat("music");return say([m.find(e=>/rock/.test(e.info)),m.find(e=>/influences/.test(e.info))],pq(["Afraid of the Dark Place, The Mirror, Stay Legendary… which one are you working on right now?","Which of your songs means the most to you right now?"]).replace(/^Afraid.*?… /,(x)=>S.songs.length>2?S.songs.slice(0,3).join(", ")+"… ":""))}
+ if(kind==="foot"){const f=byCat("foot");return say([f.find(e=>/hospital/.test(e.info)),f.find(e=>/wore/.test(e.info))],"I won’t assume where things are now. How’s it been lately?")}
+ if(kind==="sister"){const f=byCat("sister");return say([f[0],f.find(e=>/bond/.test(e.info))],"How’s she doing?")}
+ if(kind==="ghf"){const f=byCat("ghf");return say([f[0],f.find(e=>/organized/.test(e.info))],"Anything coming up, another hangout or a box battle?",true)}
+ if(kind==="likes"){const f=byCat("personality");return say([f[0],f[1]],"What have you been into this week?")}
+ if(kind==="projects"){const f=byCat("projects");return say([f[0]],"Not all of them are active, so tell me: which one has your attention right now?")}
+ if(kind==="family"){const f=byCat("family");return say([f[0]],"I don’t bring it up on my own. What made you think of it?",true)}
+ return null}
+/* natural mentions, 1:1 only, rate limited */
+function mention(s){
+ const song=S.songs.find(t=>s.includes(t.toLowerCase()));
+ if(song&&!/\b(?:lyrics?|feedback|review|critique)\b/.test(s)&&lim("song:"+song,DAY))return pick([song+". That’s one of yours. What’s it about for you?",song+". I know that one’s yours. Where are you at with it?"]);
+ const proj=S.projects.find(t=>new RegExp("\\b"+t.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"\\b").test(s)&&!(/^fallen/i.test(t)&&window.FKC&&!FKC.fref(s)));
+ if(proj&&s.split(" ").length<=14&&!ASK.test(s)&&lim("proj:"+proj,DAY))return proj+". Is that one active right now, or are you coming back to it?";
+ if(/\bmy (?:little |big )?sister\b/.test(s)&&!ASK.test(s)&&s.split(" ").length<=25&&lim("sis",6*3600000))return pick(["Your sister. I know how much she means to you. What’s going on with her?","Tell me. How’s she doing?"]);
+ if(/\bgreen ?heart\b/.test(s)&&!ASK.test(s)&&lim("ghf",6*3600000))return"Green Heart Family. How’s everyone doing over there? Anything planned?";
+ if(/\bmy foot\b/.test(s)&&/\b(?:better|good|great|healing|healed|walking)\b/.test(s)&&!/\bnot\b/.test(s)&&lim("foot",DAY))return"That’s good to hear. After everything it’s been through, that’s a big deal. How’s it feeling day to day?";
+ return null}
+function p12Reply(a,q){
+ if(!a||a.id!==ME||typeof q!=="string")return null;
+ const s=N(q);if(!s||s.length>320)return null;
+ try{if(typeof CR!=="undefined"&&CR.test(s))return null}catch(e){}
+ const group=typeof tab!=="undefined"&&tab==="group";
+ let kind=null;for(const k of["who","music","foot","sister","family","likes","projects"])if(I[k].test(s)){kind=k;break}
+ if(!kind&&I.ghf.test(s)&&ASK.test(s))kind="ghf";
+ if(group){if((kind||I.what.test(s))&&loaded()&&!S.share)return"That’s between you and me, Chris. Ask me in our chat.";if(!S.share)return null}
+ if(I.undo.test(s)&&lastDel){S.entries.push(lastDel);S.del=S.del.filter(x=>x!==lastDel.id);const t=lastDel;lastDel=null;save();return"Back. “"+tx(t)+"”"}
+ let m=s.match(I.rem);if(m&&!group){const txt=q.trim().replace(/^(?:panther,? )?(?:please )?remember (?:that |this: ?)?/i,"").replace(/[.!]+$/,"");addMem(txt);return pick(["Got it. I’ll keep that.","Noted. That stays between us.","Okay. I’ll remember that."])}
+ m=s.match(I.fgt);if(m&&!group&&loaded()){const f=forget(m[1]);if(f)return"Forgotten: “"+tx(f).slice(0,140)+"” Say “undo” if that was the wrong one.";return"I couldn’t find that one. Settings → Legend’s private profile lists everything I keep."}
+ if(!loaded()){if(kind==="who")return null;return null}
+ if(kind)return answer(kind,s,q);
+ m=s.match(I.what);if(m){const r=say(search(m[1],2),"Anything you want me to add or fix?");if(r)return r}
+ return mention(s)}
+const _r=reply;
+reply=function(a,q){let o=null;try{o=p12Reply(a,q)}catch(e){}if(typeof o==="string"&&o)return o;return _r.call(this,a,q)};
+/* ---------- settings ---------- */
+const hx=x=>String(x).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+act.p12Open=()=>{S.open=!S.open;save();draw()};
+act.p12Share=()=>{S.share=!S.share;save();draw()};
+act.p12Del=id=>{const f=S.entries.find(e=>e.id===id);if(!f)return;S.entries=S.entries.filter(e=>e!==f);if(!/^c/.test(id))S.del.push(id);save();draw()};
+act.p12Wipe=()=>{if(S.wipeAsk){S.entries=[];S.del=[];S.songs=[];S.projects=[];S.wipeAsk=false;S.msg="Profile deleted from this phone.";save();draw();return}S.wipeAsk=true;S.msg="Tap “Delete profile” again to confirm.";save();draw()};
+act.p12Paste=()=>{const el=document.getElementById("p12txt");if(!el||!el.value.trim())return;S.msg=(window.LT_IMPORT||importProfile)(el.value);save();draw()};
+document.addEventListener("change",e=>{if(e.target&&e.target.id==="p12file"&&e.target.files&&e.target.files[0]){const f=new FileReader();f.onload=()=>{S.msg=(window.LT_IMPORT||importProfile)(String(f.result||""));save();try{draw()}catch(x){}};f.readAsText(e.target.files[0])}});
+const _vc=V.ctl;V.ctl=function(){
+ const counts=CATS.map(c=>[c,byCat(c[0]).length]).filter(x=>x[1]);
+ const list=S.open?CATS.map(c=>{const L=byCat(c[0]);if(!L.length)return"";return`<p class="st"><b>${hx(c[1])}</b></p>`+L.map(e=>`<p class="st">${hx(e.id)} · ${hx(e.info)}<br><small>${hx(e.conf||"")} · ${hx(e.priv||"private")} · source: ${hx(e.src||"")}${e.date?" · when: "+hx(e.date):""} · updated ${hx(e.upd||"")}</small> <button data-a="p12Del" data-i="${hx(e.id)}">Remove</button></p>`).join("")}).join(""):"";
+ return _vc.call(V)+`<h3>Legend’s private profile</h3><div class="box"><p class="st">Legend keeps a private profile of you. Only Legend uses it, only in your one-on-one chat. It stays on this phone and in your encrypted backup. It is never written into the app’s code or the shared library.</p><p class="st"><b>Status:</b> ${loaded()?hx(S.entries.length+" things saved"+(S.imported?" · imported "+S.imported:"")):"no profile loaded yet"}${counts.length?" · "+counts.map(x=>hx(x[0][1])+" ("+x[1]+")").join(", "):""}</p><p class="st">In Legend’s chat you can say “remember that …”, “forget that …” or “what do you know about …”.</p><label>Load Legend’s private file (profile or private pack)</label><input type="file" id="p12file" accept=".json,application/json"><label>Or paste it</label><textarea id="p12txt" rows="2"></textarea><button data-a="p12Paste">Load pasted profile</button><p class="st">${hx(S.msg||"")}</p><button data-a="p12Share">${S.share?"Stop sharing in group chat":"Let Legend use it in group chat"}</button> <button data-a="p12Open">${S.open?"Hide entries":"View and edit entries"}</button> <button data-a="p12Wipe">Delete profile</button>${list}</div>`};
+window.P12={S:()=>S,importProfile,search,reply:p12Reply,you,save};
+}catch(e){try{console.error("p12 layer",e)}catch(x){}}})();
+</script>
+<script>
+/* FKC layer: Legend's FALLEN KNOWLEDGE CENTER. Documentation about Chris's FALLEN, a separate AI on his PC.
+   No archive data lives in this file: it is imported on the phone, kept in localStorage "ls6:fkc" for Legend only,
+   and included in local snapshots and the encrypted private backup. LEGEND stays LEGEND; FALLEN is never contacted or changed. */
+(function(){try{
+const KEY="fkc",ME="legend",MIN=60000,HOUR=3600000;
+let S=ld(KEY,null);if(!S||!Array.isArray(S.entries))S={v:0,entries:[],sources:{},sections:[],del:[],talk:{},open:false,msg:""};
+S.del=S.del||[];S.talk=S.talk||{};S.sources=S.sources||{};S.sections=S.sections||[];
+const save=()=>{try{sv(KEY,S)}catch(e){}};
+const DEFSECS=[["identity","Fallen Identity"],["personality","Fallen Personality"],["intelligence","Fallen Intelligence"],["architecture","Fallen Architecture"],["memory","Fallen Memory"],["knowledge","Fallen Knowledge"],["voice","Fallen Voice"],["backend","Fallen Backend"],["history","Fallen Development History"],["v2","Fallen 2.0"],["trouble","Fallen Troubleshooting"],["roadmap","Fallen Future Roadmap"]];
+const secs=()=>S.sections.length?S.sections:DEFSECS;
+const secName=k=>(secs().find(x=>x[0]===k)||[k,k])[1];
+const loaded=()=>S.entries.length>0;
+const byKey=k=>S.entries.find(e=>e.key===k);
+const today=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
+const pick=a=>a[Math.random()*a.length|0];
+const cap=t=>t?t.charAt(0).toUpperCase()+t.slice(1):t;
+const CHAT="Chris, in chat with Legend";
+/* documentation is written about Chris; Legend speaks to him */
+function you(t){
+ let s=" "+t+" ";
+ s=s.replace(/\bChris[’']s\b/g,"your");
+ s=s.replace(/\bChris (wants|counts|has|is|was)\b/g,(m,v)=>"you "+({wants:"want",counts:"count",has:"have",is:"are",was:"were"})[v]);
+ s=s.replace(/\bChris\b/g,"you").replace(/\bhis\b/g,"your").replace(/\bhim\b/g,"you");
+ s=s.replace(/([.!?] )(you|your)\b/g,(m,p,w)=>p+w.charAt(0).toUpperCase()+w.slice(1));
+ return s.trim()}
+const MON=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+const fdate=d=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(d||"");return m?MON[+m[2]-1]+" "+(+m[3])+", "+m[1]:(d||"")};
+const PRE={planned:"Planned: ",goal:"Goals: ",problem:"Reported problem: ",unknown:"Not in my archive yet: "};
+const SUF={planned:" (planned)",problem:" (reported problem)",unknown:" (unknown)",goal:" (goal)"};
+const STAT={known:"Known",rule:"Rule",planned:"Planned",goal:"Goal",problem:"Problem",unknown:"Not in archive yet",earlier:"Earlier note"};
+function line(e){
+ const t=you(e.info);
+ if(e.status==="earlier")return"• Earlier note ("+fdate(e.date)+"): "+t;
+ return"• "+(PRE[e.status]?PRE[e.status]+t:cap(t))}
+const hline=e=>"• "+fdate(e.date)+": "+cap(you(e.info))+(SUF[e.status]||"");
+function srcLabel(k){if(k===CHAT)return"what you told me in chat";return you(S.sources[k]||k)}
+function out(title,list,tail,fmt){
+ list=list.filter(Boolean);const seen=new Set();list=list.filter(e=>!seen.has(e.id)&&seen.add(e.id));
+ if(!list.length)return null;
+ const src=[...new Set(list.map(e=>e.src))].map(srcLabel);
+ ctx=Date.now();
+ return title+"\n"+list.map(fmt||line).join("\n")+(tail?"\n"+tail:"")+"\nSources: "+src.join("; ")+"."}
+const keys=a=>a.map(byKey);
+const added=sec=>S.entries.filter(e=>e.src===CHAT&&(!sec||e.sec===sec));
+/* search index */
+const STOP=new Set("the and for you your that this with what was have about from they them just like know does did tell who why how are its it's fallen fallens me my".split(" "));
+const toks=s=>String(s).toLowerCase().replace(/[’']/g,"").replace(/[^a-z0-9. ]/g," ").split(/\s+/).filter(x=>x.length>=3&&!STOP.has(x));
+function search(q,n){
+ const tk=toks(q);if(!tk.length)return[];
+ return S.entries.map(e=>{const hay=toks(e.info+" "+(e.tags||"")+" "+secName(e.sec));let sc=0;tk.forEach(x=>{if(hay.includes(x))sc+=2;else if(x.length>4&&hay.some(y=>y.startsWith(x.slice(0,5))))sc+=1});return[sc,e]}).filter(x=>x[0]>=2).sort((a,b)=>b[0]-a[0]).slice(0,n||4).map(x=>x[1])}
+/* ---------- understanding the question ---------- */
+const N=s=>String(s).toLowerCase().replace(/[’‘]/g,"'").replace(/\s+/g," ").trim();
+const IDIOM=/\b(?:have|has|had|i'?ve|we'?ve|you'?ve|they'?ve)\s+fallen\b|\bfallen (?:asleep|angels?|behind|apart|for|down|off|out|in love|leaves?|trees?|soldiers?|heroes?|short|over|into)\b/;
+const fref=s=>(/\bfallen\b/.test(s)&&!IDIOM.test(s))||/\bunhinged(?:_profile|\.json| profile| personality| mode)\b/.test(s);
+const isQ=(raw,s)=>/\?\s*$/.test(raw)||/^(?:what|whats|how|why|who|where|when|which|does|do|did|is|are|can|could|would|should|explain|describe|tell|list|give|show|summari[sz]e|walk me|break down)\b/.test(s);
+const DIFFW=/\b(?:difference|different|differ|vs\.?|versus|compared? to|same as|same thing)\b|\bare you fallen\b|\bis fallen (?:you|legend)\b/;
+const IN=[
+ ["unhinged",/\bunhinged\b/],
+ ["reborn",/\breborn\b/],
+ ["v2",/\b2\.0\b|\btwo point o\b|\bversion 2\b|\bv2\b/],
+ ["gaps",/\b(?:don'?t|do not) (?:you )?know\b|\bmissing\b|\bgaps?\b|\bunknown\b|\bnot in (?:your|the) archive\b/],
+ ["voice",/\bvoice|\bspeak|\bspeech\b|\btts\b|\bstt\b|\b30 seconds\b/],
+ ["memory",/\bmemor(?:y|ies)\b|\bremember|\brecall|\bhousekeeping\b|\bdatabase/],
+ ["model",/\bollama\b|\bmodels?\b|\bllm\b|\blanguage model\b/],
+ ["personality",/\bpersonalit|\battitude\b|\bvibe\b|\bcharacter\b|\bhumou?r\b|\bwhat(?:'s| is) (?:fallen|it) like\b|\bhow does (?:fallen|it) act\b/],
+ ["intel",/\bthinks?\b|\bthinking\b|\bintelligen|\bbrain\b|\breason|\bprompts?\b|\bcontext\b/],
+ ["retrieve",/\bknowledge\b|\bretriev|\blooks? (?:things )?up\b|\bsearch/],
+ ["improve",/\bimprove|\bimprovement|\bneeds? (?:work|fixing)\b|\bbetter\b|\bupgrade/],
+ ["problems",/\bproblems?\b|\bissues?\b|\bbugs?\b|\bbroken\b|\btroubleshoot|\berrors?\b|\bslow\b|\bwrong\b/],
+ ["preserve",/\bpreserv|\bconstraints?\b|\bmust not\b|\bdon'?t (?:change|touch|break)\b|\bprotect|\buntouched\b|\bmust (?:stay|keep)\b|\bkept\b/],
+ ["history",/\bhistory\b|\btimeline\b|\bstory of\b|\bdevelopment\b|\bhow did (?:fallen|it) (?:start|begin|come)/],
+ ["roadmap",/\broadmap\b|\bfuture\b|\bplans?\b|\bnext\b|\bgoing to\b/],
+ ["look",/\blooks?\b|\bvisual|\binterface\b|\bui\b|\bdesign\b|\bcolou?rs?\b|\bneon\b/],
+ ["where",/\bwhere\b|\bfolder\b|\bpath\b|\blocated\b|\blaunch|\bstart it\b/],
+ ["arch",/\barchitecture\b|\bbackend\b|\btechnical\b|\btech\b|\bapis?\b|\bservices?\b|\bstack\b|\bconfig|\bsetup\b|\bauthentication\b|\bbuilt\b/]];
+const OVER=/\bwhat(?:'s| is) fallen\b|\bwho(?:'s| is) fallen\b|\btell me (?:about|more about) fallen\b|\bexplain (?:what )?fallen\b|\bdescribe fallen\b|^fallen\??$|\b(?:know|heard) (?:about |of )?fallen\b|\bwhat do you (?:know|have) (?:about|on) fallen\b/;
+function intent(s,strong){
+ if(DIFFW.test(s)&&/\b(?:legend|you|yourself)\b/.test(s)&&(strong||/\bfallen\b/.test(s)))return"diff";
+ for(const [k,re] of IN)if(re.test(s))return k;
+ if(strong&&OVER.test(s))return"what";
+ return strong?"search":null}
+let ctx=0;
+const ctxOK=s=>Date.now()-ctx<15*MIN&&(/\b(?:it|its|it's)\b/.test(s)||!/\b(?:my|me|mine|i|i'?m|im|you|your|yours|we|us|our)\b/.test(s));
+/* ---------- answers ---------- */
+function answer(kind,s){
+ if(kind==="what")return out("Fallen, from my archive:",keys(["id.what","id.six","p.core","i.ollama","m.db","id.indep"]),"Want the personality, the memory, the tech, or the history?");
+ if(kind==="diff"){const t=out("LEGEND and FALLEN are two separate AIs.",[{id:"_me",src:CHAT,status:"known",info:""}].concat(keys(["id.what","i.ollama","p.unhinged","id.legend","id.hub","p.noadopt"])),null,e=>e.id==="_me"?"• Me: LEGEND, one of the Legendary Twelve on your phone. I run on built-in rules, offline, with my own personality (the emo rockstar), my own memory and my own chat history.":line(e));return t&&t.replace(/what you told me in chat; /,"")}
+ if(kind==="personality")return out("Fallen’s personality, from my archive:",keys(["p.core","p.style","p.unhinged","p.prompts","p.tweak","p.noadopt"]).concat(added("personality")),"Different energy from mine. I just keep the notes.");
+ if(kind==="unhinged")return out("Fallen’s UNHINGED profile:",keys(["p.unhinged","p.core","p.style","p.prompts","p.unhinged_gap"]),"I haven’t seen the file itself, so I won’t guess what’s in it.");
+ if(kind==="memory")return out("How Fallen remembers, from my archive:",keys(["m.db","m.housekeeping","m.goals","m.vault","m.gap","m.separate"]).concat(added("memory")));
+ if(kind==="intel")return out("How Fallen thinks, from my archive:",keys(["i.ollama","p.prompts","i.preload","i.retrieve","i.pipeline_gap","i.offline_conflict"]).concat(added("intelligence")));
+ if(kind==="model")return out("Fallen’s model and Ollama setup:",keys(["i.ollama","i.retrieve","i.model_gap","b.preserve","i.offline_conflict","i.reborn_option"]).concat(added("intelligence")),"Tell me the model name with “fallen note: …” and I’ll add it.");
+ if(kind==="voice")return out("Fallen’s voice, and the problems with it:",keys(["v.30s","v.other","v.goals","v.own","v.gap"]).concat(added("voice")));
+ if(kind==="problems")return out("Problems Fallen has had:",keys(["t.30s","t.slow","t.ctx","t.notes","t.nomodel","t.repo","t.fixed"]).concat(added("trouble")));
+ if(kind==="v2")return out("Fallen 2.0:",keys(["2.a","2.b","2.keep","2.status"]).concat(added("v2")));
+ if(kind==="retrieve")return out("How Fallen gets its knowledge:",keys(["k.preload","i.retrieve","k.v2","k.words","k.gap"]).concat(added("knowledge")));
+ if(kind==="improve")return out("What Fallen still needs, from my archive:",keys(["2.a","2.b","v.30s","t.ctx","t.notes","t.fixed"]));
+ if(kind==="preserve")return out("What has to be preserved in Fallen:",keys(["b.preserve","b.nochange","b.shadow","id.indep","a.creds","b.dark","a.docs"]).concat(added("backend")));
+ if(kind==="history"){const h=S.entries.filter(e=>e.sec==="history");return out("Fallen’s history, oldest first:",h,"Anything missing? Tell me with “fallen note: …”.",hline)}
+ if(kind==="roadmap")return out("Where Fallen is headed:",S.entries.filter(e=>e.sec==="roadmap"));
+ if(kind==="look")return out("Fallen’s look:",keys(["id.look","id.ui","id.nocopy"]).concat(added("identity")));
+ if(kind==="where")return out("Where Fallen lives:",keys(["id.folder","id.what"]));
+ if(kind==="arch")return out("Fallen’s technical setup:",keys(["a.parts","i.ollama","m.db","a.gap","a.twoways","b.preserve","a.creds"]).concat(added("architecture")));
+ if(kind==="reborn")return out("FALLEN REBORN:",keys(["h.reborn","i.reborn_option","k.words","t.nomodel","t.repo"]));
+ if(kind==="gaps")return out("What my Fallen archive doesn’t have yet:",S.entries.filter(e=>e.status==="unknown"),"Share FALLEN’s real files and they can be added. Or tell me with “fallen note: …”.");
+ const r=search(s,4);
+ if(r.length)return out("Here’s what my Fallen archive has on that:",r);
+ return"That isn’t in my Fallen archive. If you know it, tell me with “fallen note: …” and I’ll keep it."}
+/* ---------- chat notes ---------- */
+const NOTE=/^(?:legend,? )?(?:fallen note|note for fallen|add to fallen|fallen update)\s*[:,-]?\s*(.{4,400})$/i;
+const SECRET=/\b(?:password|passwd|pass ?code|api[_ -]?key|access[_ -]?key|token|secret|private key)\b\s*(?:is|=|:)?\s*\S{4,}|\bgh[pousr]_[A-Za-z0-9]{10,}|\bgithub_[p]at_\w{10,}|\bsk-[A-Za-z0-9]{10,}/i;
+function guessSec(s){
+ if(/\bvoice|speak|speech|tts|stt\b|\brepl(?:y|ies)\b|\bseconds?\b|\brespon/.test(s))return"voice";
+ if(/\b2\.0\b/.test(s))return"v2";
+ if(/\bproblem|bug|error|crash|slow|broke|fix(?:ed)?\b/.test(s))return"trouble";
+ if(/\bmemor|database|housekeeping|remember/.test(s))return"memory";
+ if(/\bollama|model|prompt|context|reason|think/.test(s))return"intelligence";
+ if(/\bpersonalit|roast|humou?r|attitude|unhinged|sarcas/.test(s))return"personality";
+ if(/\bapi|backend|service|server|auth|config|port\b/.test(s))return"architecture";
+ if(/\bknowledge|words|sentences|retriev/.test(s))return"knowledge";
+ if(/\blook|colou?r|neon|ui\b|interface|hologram/.test(s))return"identity";
+ if(/\bplan|will\b|want|going to|next|future/.test(s))return"roadmap";
+ return"history"}
+let lastDel=null;
+/* ---------- group: only Legend answers; others hand it to him ---------- */
+let G={q:"",ts:0,done:false,ptr:false};
+function fkcReply(a,q){
+ if(!a||typeof q!=="string")return null;
+ const raw=q.trim(),s=N(raw);if(!s||s.length>420)return null;
+ try{if(typeof CR!=="undefined"&&CR.test(s))return null}catch(e){}
+ const group=typeof tab!=="undefined"&&tab==="group",isL=a.id===ME,F=fref(s),Q=isQ(raw,s);
+ /* notes from Chris, Legend's own chat only */
+ const m=raw.match(NOTE);
+ if(m&&isL&&!group){
+  if(SECRET.test(m[1]))return"That looks like it has a password or key in it. I don’t keep credentials. Send it again without the secret part.";
+  const sec=guessSec(N(m[1]));const e={id:"fc"+Date.now().toString(36),key:"chat."+Date.now().toString(36),sec,status:"known",src:CHAT,date:today(),info:m[1].replace(/\s+/g," ").replace(/([^.!?])$/,"$1."),tags:"",edited:true};
+  S.entries.push(e);save();return"Added to the Fallen Knowledge Center under "+secName(sec)+". Say “undo fallen note” if that was wrong."}
+ if(isL&&!group&&/^undo (?:the )?(?:last )?fallen note\b/.test(s)){const L=S.entries.filter(e=>e.src===CHAT);const x=L[L.length-1];if(!x)return"There’s no note of yours to undo.";S.entries=S.entries.filter(e=>e!==x);save();return"Removed: “"+x.info+"”"}
+ if(!F&&!(isL&&!group&&loaded()&&ctxOK(s)&&intent(s,false)))return null;
+ if(!loaded()){if(isL&&F&&Q)return"My Fallen Knowledge Center is empty on this phone. Load your private pack in Settings → Fallen Knowledge Center.";return null}
+ if(!Q&&F){ /* a mention, not a question */
+  if(!isL||group)return null;
+  const T=Date.now();if(S.talk.m&&T-S.talk.m<6*HOUR)return null;S.talk.m=T;save();
+  return"Fallen. I keep its notes in my Fallen Knowledge Center. What are you working on with it?"+(s.split(" ").length>6?" If that’s something new about Fallen, say “fallen note: …” and I’ll add it.":"")}
+ const kind=intent(s,F);if(!kind)return null;
+ if(group){
+  const T=Date.now();if(G.q!==s||T-G.ts>20000)G={q:s,ts:T,done:false,ptr:false};
+  if(isL){if(G.done)return pick(["That’s the archive. Ask me anything else about Fallen.","Yep. That’s what I’ve got on Fallen."]);G.done=true;return answer(kind,s)}
+  if(!G.ptr){G.ptr=true;setTimeout(()=>{if(!G.done){G.done=true;try{post(ME,answer(kind,s),"normal")}catch(e){}}},1800);return pick(["That’s Legend’s department. He keeps the Fallen notes.","Legend’s got the Fallen archive. Over to him."])}
+  return pick(["Legend’s got this one.","I’ll let Legend take it.","Fallen? That’s Legend’s area."])}
+ if(!isL)return"That’s Legend’s area. He keeps the Fallen Knowledge Center. Ask him.";
+ return answer(kind,s)}
+const _r=reply;
+reply=function(a,q){let o=null;try{o=fkcReply(a,q)}catch(e){}if(typeof o==="string"&&o)return o;return _r.call(this,a,q)};
+/* ---------- import (also used for the combined private pack) ---------- */
+function importArchive(P){
+ if(!P||P.kind!=="legendary-twelve-fallen-archive"||!Array.isArray(P.entries))return"that isn’t a Fallen archive.";
+ if(P.assistant&&P.assistant!==ME)return"that archive belongs to a different assistant.";
+ let add=0,upd=0,kept=0;
+ P.entries.forEach(x=>{if(!x||!x.id||!x.info||S.del.includes(x.id))return;if(SECRET.test(x.info))return;const cur=S.entries.find(e=>e.id===x.id);
+  if(cur){if(cur.edited){kept++;return}Object.assign(cur,x);upd++}else{S.entries.push(Object.assign({},x));add++}});
+ if(P.sources)Object.assign(S.sources,P.sources);if(Array.isArray(P.sections))S.sections=P.sections;
+ S.v=P.v||1;S.imported=today();save();
+ return add+" new, "+upd+" updated"+(kept?", "+kept+" you changed kept as is":"")+". Legend’s Fallen Knowledge Center has "+S.entries.length+" entries."}
+window.LT_IMPORT=function(txt){
+ let o;if(txt&&typeof txt==="object")o=txt;else{try{o=JSON.parse(txt)}catch(e){return"That file isn’t something I can read."}}
+ const parts=o&&o.kind==="legendary-twelve-private-pack"&&Array.isArray(o.parts)?o.parts:[o];const res=[];
+ parts.forEach(p=>{if(!p||!p.kind)return;
+  if(p.kind==="legendary-twelve-private-profile"&&window.P12)res.push("Profile: "+P12.importProfile(p));
+  else if(p.kind==="legendary-twelve-fallen-archive")res.push("Fallen archive: "+importArchive(p))});
+ const msg=res.length?res.join(" "):"That isn’t a Legendary Twelve private file.";
+ S.msg=msg;save();try{if(window.P12){P12.S().msg=msg;P12.save()}}catch(e){}
+ return msg};
+/* ---------- settings ---------- */
+const hx=x=>String(x).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+act.fkcOpen=()=>{S.open=!S.open;save();draw()};
+act.fkcDel=id=>{const f=S.entries.find(e=>e.id===id);if(!f)return;S.entries=S.entries.filter(e=>e!==f);if(f.src!==CHAT)S.del.push(id);lastDel=f;save();draw()};
+act.fkcWipe=()=>{if(S.wipeAsk){S.entries=[];S.del=[];S.wipeAsk=false;S.msg="Fallen archive deleted from this phone.";save();draw();return}S.wipeAsk=true;S.msg="Tap “Delete archive” again to confirm.";save();draw()};
+document.addEventListener("change",e=>{if(e.target&&e.target.id==="fkcfile"&&e.target.files&&e.target.files[0]){const f=new FileReader();f.onload=()=>{window.LT_IMPORT(String(f.result||""));try{draw()}catch(x){}};f.readAsText(e.target.files[0])}});
+const _vc=V.ctl;V.ctl=function(){
+ const sc=secs().map(x=>[x[1],S.entries.filter(e=>e.sec===x[0]).length]).filter(x=>x[1]);
+ const st={};S.entries.forEach(e=>st[e.status]=(st[e.status]||0)+1);
+ const list=S.open?secs().map(x=>{const L=S.entries.filter(e=>e.sec===x[0]);if(!L.length)return"";return`<p class="st"><b>${hx(x[1])}</b></p>`+L.map(e=>`<p class="st">${hx(e.id)} · <b>${hx(STAT[e.status]||e.status)}</b> · ${hx(e.info)}<br><small>source: ${hx(e.src===CHAT?"you, in chat":(S.sources[e.src]||e.src))}${e.date?" · "+hx(fdate(e.date)):""}</small> <button data-a="fkcDel" data-i="${hx(e.id)}">Remove</button></p>`).join("")}).join(""):"";
+ return _vc.call(V)+`<h3>Fallen Knowledge Center (Legend)</h3><div class="box"><p class="st">Legend’s archive about FALLEN, your separate AI on your PC. It’s documentation only. Legend can’t contact or change FALLEN, and FALLEN’s own files and memory stay untouched. Only Legend answers from it. It’s stored on this phone, in local snapshots and in your encrypted backup.</p><p class="st"><b>Status:</b> ${loaded()?hx(S.entries.length+" entries"+(S.imported?" · loaded "+fdate(S.imported):"")):"not loaded yet"}</p>${sc.length?`<p class="st">${sc.map(x=>hx(x[0])+" ("+x[1]+")").join(", ")}</p><p class="st">${Object.keys(STAT).filter(k=>st[k]).map(k=>hx(STAT[k])+": "+st[k]).join(" · ")}</p>`:""}<p class="st">Ask Legend things like “What is Fallen?”, “How does Fallen remember conversations?” or “What is Fallen 2.0?”. Add facts in his chat with “fallen note: …”.</p><label>Load Legend’s private file (private pack or Fallen archive)</label><input type="file" id="fkcfile" accept=".json,application/json"><p class="st">${hx(S.msg||"")}</p><button data-a="fkcOpen">${S.open?"Hide entries":"View entries"}</button> <button data-a="fkcWipe">Delete archive</button>${list}</div>`};
+window.FKC={S:()=>S,importArchive,search,reply:fkcReply,answer,intent,fref,save};
+}catch(e){try{console.error("fkc layer",e)}catch(x){}}})();
 </script>
 <script>
 /* CARE layer (outermost). Understands "I'm in the hospital", "I'm having a hard time", "something happened to me",
