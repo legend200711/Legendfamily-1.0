@@ -2184,7 +2184,7 @@ try{if(typeof draw==="function")draw()}catch(e){}
 "use strict";
 const P="ls6:",CK="lsgh:cfg",PK="lsgh:pw",SAFE="lsgh:safety",IT=250000;
 const EXC=new Set(["ls6:t","ls6:bk"]);
-const MEMK=/^ls6:(b:|prof$|pers$|grp$|ci$|follow$|epi$|dm)/,KNK=/^ls6:(shared|vault|nf|gv|audit|reg|perm)$/;
+const MEMK=/^ls6:(b:|prof$|pers$|grp$|ci$|follow$|epi$|dm|memo$|care$|jk$)/,KNK=/^ls6:(shared|vault|nf|gv|audit|reg|perm)$/;
 const enc=new TextEncoder(),dec=new TextDecoder();
 const b64=u=>{let s="";for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode.apply(null,u.subarray(i,i+32768));return btoa(s)};
 const unb64=s=>{const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u};
@@ -2817,6 +2817,238 @@ reply=function(a,q){
  return _r.call(this,a,q)};
 window.JOKEPOOL=J;
 }catch(e){}})();
+</script>
+<script>
+/* MEMO layer. (1) remembers what is said in the group chat (long log, survives the 100-message group window),
+   (2) knows your birthday and counts down to it, (3) keeps a trustworthy clock (device clock, corrected from api.github.com
+   when online), (4) reaches out in private chats and, best effort, with notifications.
+   Honest limits: everything runs on this phone. Nothing can message you while the app and the browser are fully closed,
+   except best-effort background reminders some Android browsers allow for installed apps. */
+(function(){try{
+const KEY="memo",MIN=60000,HOUR=3600000,DAY=86400000;
+let M=ld(KEY,null);if(!M||typeof M!=="object")M={};
+M.gm=Array.isArray(M.gm)?M.gm:[];M.wished=M.wished||{};M.cd=M.cd||{};M.used=M.used||{};
+M.off=+M.off||0;M.offTs=+M.offTs||0;M.lastDM=+M.lastDM||0;
+if(!("bday" in M))M.bday={m:12,d:8,y:0};
+const save=()=>{try{M.gm=M.gm.slice(-600);sv(KEY,M)}catch(e){}};
+const now=()=>Date.now()+(M.off||0);
+const MON=["January","February","March","April","May","June","July","August","September","October","November","December"];
+const MS=["jan","feb","mar","apr","may","jun","jul","aug","sep","oct","nov","dec"];
+const WD=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+const dkey=t=>{const d=new Date(t);return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate()};
+const mid=t=>{const d=new Date(t);return new Date(d.getFullYear(),d.getMonth(),d.getDate())};
+const nmU=()=>{try{return nameOf()||""}catch(e){return""}};
+const pickR=a=>a[Math.random()*a.length|0];
+const quiet=()=>{try{return !!(window.CARE&&window.CARE.quiet())}catch(e){return false}};
+
+/* ---------------- clock ---------------- */
+async function sync(){
+ if(!navigator.onLine||typeof fetch!=="function")return false;
+ try{const c=new AbortController(),to=setTimeout(()=>c.abort(),6000);
+  const r=await fetch("https://api.github.com/zen",{cache:"no-store",signal:c.signal});clearTimeout(to);
+  const d=r.headers&&r.headers.get("date"),t=d?Date.parse(d):NaN;
+  if(t){let o=t-Date.now();if(Math.abs(o)<3000)o=0;M.off=o;M.offTs=Date.now();save();return true}}catch(e){}
+ return false}
+const clockNote=()=>M.offTs?("Clock checked online "+new Date(M.offTs).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"})+(M.off?" (your phone was off by "+Math.round(Math.abs(M.off)/1000)+"s, corrected)":", matches your phone")+"."):"Using your phone’s clock. I’ll double-check it online when I can.";
+
+/* ---------------- birthday ---------------- */
+function bdInfo(t){
+ const b=M.bday;if(!b)return null;const T=t||now(),D=new Date(T),y=D.getFullYear(),td=mid(T);
+ const thisY=new Date(y,b.m-1,b.d);let diff=Math.round((thisY-td)/DAY),yr=y;
+ const since=-diff;
+ if(diff<0){diff=Math.round((new Date(y+1,b.m-1,b.d)-td)/DAY);yr=y+1}
+ const turning=b.y?yr-b.y:0;
+ return{days:diff,year:yr,today:diff===0&&since===0,since:since>0&&since<=3?since:0,turning,wd:WD[new Date(yr,b.m-1,b.d).getDay()],label:MON[b.m-1]+" "+b.d,thisYear:y}}
+const NAMEDAY=()=>nmU()||"friend";
+const WISH={
+ legend:n=>"Happy birthday, "+n+". Another year of static and you’re still here. I owe you a toast. It rhymes. Mostly.",
+ nova:n=>"Happy birthday, "+n+"! 🎂 I’m so glad you’re in my life. You deserve a good day today.",
+ titan:n=>"Happy birthday, "+n+"! Today the whole day gets a beat. Consider this your intro.",
+ aurora:n=>"Happy birthday, "+n+". Eat cake, drink some water, and let people be nice to you today.",
+ vex:n=>"Happy birthday, "+n+". Another year older and still the one picking the music. Respect.",
+ oracle:n=>"Happy birthday, "+n+"! Fun fact: you just finished another full orbit around the sun. Well done.",
+ elite:n=>"Happy birthday, "+n+". A strong year behind you, a better one ahead. Today, take the win.",
+ pepper:n=>"HAPPY BIRTHDAY "+n.toUpperCase()+"! I didn’t get you a gift because I am the gift. You’re welcome.",
+ midnight:n=>"Happy birthday, "+n+". I built you a very small, very sincere wish. I tested it. It works.",
+ luna:n=>"Happy birthday, "+n+". May this year be gentler than the last, and may you keep being yourself.",
+ simba:n=>"HAPPY BIRTHDAY "+n.toUpperCase()+"! Today’s dare: do one thing that makes you smile. A safe one. Mostly.",
+ panther:n=>"Happy birthday, "+n+". I’m here. Quietly proud of you."};
+const BELATED={nova:n=>"Happy belated birthday, "+n+"! I hope it was a good one. 💛",aurora:n=>"Hey "+n+", I hope your birthday was good. Belated hugs, big sister style.",legend:n=>"Belated happy birthday, "+n+". Hope the day treated you well.",pepper:n=>"Happy belated birthday "+n+"! The gift is still me. Still a bargain."};
+const COUNT=(n,d,lab,wd)=>d===1?"Hey "+n+", your birthday is TOMORROW ("+lab+"). Just saying. 🎂":d===0?"":"Hey "+n+", "+d+" days until your birthday ("+wd+", "+lab+"). I’m already excited.";
+const W=()=>{const y=bdInfo().thisYear;if(!M.wished[y]){M.wished={};M.wished[y]={g:0,ids:{}}}return M.wished[y]};
+function postGroupSeq(arr,pri){arr.forEach((m,i)=>setTimeout(()=>{try{post(m[0],m[1],i===0?(pri||"normal"):"low")}catch(e){}},1500*(i+1)))}
+function birthdayCheck(){
+ if(!M.bday||quiet())return;
+ const n=NAMEDAY(),bi=bdInfo(),w=W();
+ if(bi.today&&!w.g){w.g=1;save();
+  const ids=A.map(x=>x.id).sort(()=>Math.random()-.5);
+  const first=bi.turning?[["nova","Happy birthday, "+n+"! 🎂 "+bi.turning+" today. I’m so glad you’re in my life."]]:[];
+  const seq=first.concat(ids.filter(i=>!first.length||i!=="nova").map(i=>[i,WISH[i](n)]));
+  postGroupSeq(seq,"normal");notify("Happy birthday, "+n+"! 🎂","All twelve of us are saying it in the group.","bday");return}
+ if(bi.since&&!w.g&&!w.late){w.late=1;w.g=1;save();
+  const ids=["nova","aurora","legend","pepper"].sort(()=>Math.random()-.5).slice(0,2);
+  postGroupSeq(ids.map(i=>[i,BELATED[i](n)]));return}
+ if(bi.days>0&&bi.days<=7&&[7,3,1].includes(bi.days)){
+  const k=bi.year+"-"+bi.days;if(M.cd[k])return;M.cd[k]=1;save();
+  const id=pickR(A.map(x=>x.id));postGroupSeq([[id,COUNT(n,bi.days,bi.label,bi.wd)]],"normal")}}
+function wish1(a){
+ if(!M.bday||quiet()||tab==="group")return;
+ const bi=bdInfo();if(!bi.today)return;const w=W();w.ids=w.ids||{};if(w.ids[a.id])return;w.ids[a.id]=1;save();
+ setTimeout(()=>{try{if(quiet())return;const t=WISH[a.id]?WISH[a.id](NAMEDAY()):"Happy birthday!";
+  if(window.DICTIONARY&&DICTIONARY.deliver)DICTIONARY.deliver(a,t)}catch(e){}},2200)}
+
+/* ---------------- notes of what was said in the group ---------------- */
+const STOP=new Set("the and for you that this with what was have not are but your about from they them then there their just like know remember when did said told talk talked tell group chat our we us were had has its it's i'm that's dont don't can't cant could would should been being into over more some very really also".split(" "));
+const toks=s=>(s.toLowerCase().replace(/[^a-z0-9' ]/g," ").split(/\s+/).filter(x=>x.length>=3&&!STOP.has(x)));
+function rec(w,t){
+ if(quiet()||!t)return;t=String(t).replace(/\s+/g," ").trim();if(!t)return;
+ if(w==="u"){
+  try{if(typeof CR!=="undefined"&&CR.test(t.replace(/[’‘]/g,"'")))return;if(window.CARE&&window.CARE.detect&&window.CARE.detect(window.CARE.norm?window.CARE.norm(t):t.toLowerCase()))return}catch(e){}
+  if(/^(?:learn:|@)/i.test(t)&&t.length<8)return}
+ const last=M.gm[M.gm.length-1];if(last&&last.w===w&&last.t===t.slice(0,w==="u"?240:160))return;
+ M.gm.push({w,t:t.slice(0,w==="u"?240:160),ts:now()});save()}
+const dayLabel=ts=>{const a=mid(now()),b=mid(ts),d=Math.round((a-b)/DAY);
+ return d<=0?"today":d===1?"yesterday":d<7?"on "+WD[new Date(ts).getDay()]:"on "+MON[new Date(ts).getMonth()]+" "+new Date(ts).getDate()};
+const who=id=>{try{return nm(id)}catch(e){return id}};
+function recap(range){
+ const T=now();let from=0,lab="";
+ if(range==="today"){from=mid(T).getTime();lab="today"}
+ else if(range==="yesterday"){from=mid(T).getTime()-DAY;lab="yesterday"}
+ else if(range==="week"||range==="recent"){from=T-7*DAY;lab="this past week"}
+ else{from=T-14*DAY;lab="lately"}
+ const to=range==="yesterday"?mid(T).getTime():T+1;
+ const u=M.gm.filter(m=>m.w==="u"&&m.ts>=from&&m.ts<to);
+ if(!u.length)return"I don’t have anything saved from the group "+(lab==="lately"?"lately":lab)+". I only keep what you say here, on this phone, and nothing gets saved from the moments you asked us to be gentle.";
+ const pick=u.slice(-6);
+ return"Here’s what you told the group "+lab+":\n"+pick.map(m=>"• "+dayLabel(m.ts)+": “"+m.t.slice(0,110)+"”").join("\n")+(u.length>6?"\n…and "+(u.length-6)+" earlier ones.":"")+"\nWant to dig into any of it?"}
+function findMem(topic){
+ const tk=toks(topic);if(!tk.length)return null;
+ let best=[];M.gm.forEach(m=>{const mt=toks(m.t);let sc=0;tk.forEach(x=>{if(mt.some(y=>y===x||(x.length>4&&y.indexOf(x.slice(0,5))===0)))sc+=2});if(m.w==="u")sc+=.5;if(sc>=2)best.push([sc,m])});
+ best.sort((a,b)=>b[0]-a[0]||b[1].ts-a[1].ts);return best.slice(0,3).map(x=>x[1])}
+function recallAnswer(topic){
+ const f=findMem(topic);if(!f||!f.length)return null;
+ f.sort((a,b)=>a.ts-b.ts);
+ return"Yes. "+f.map(m=>(m.w==="u"?"You said "+dayLabel(m.ts)+" in the group: “":who(m.w)+" said "+dayLabel(m.ts)+": “")+m.t.slice(0,120)+"”").join(" ")+" Want to pick that back up?"}
+
+/* ---------------- notifications (best effort) ---------------- */
+async function notify(title,body,tag){
+ try{if(!M.notif||!("Notification" in window)||Notification.permission!=="granted")return;
+  if(document.visibilityState==="visible")return;
+  if(navigator.serviceWorker&&navigator.serviceWorker.ready){const r=await navigator.serviceWorker.ready;if(r&&r.showNotification){await r.showNotification(title,{body:String(body).slice(0,140),tag:tag||"lt",icon:"icon-192.png"});return}}
+  new Notification(title,{body:String(body).slice(0,140),tag:tag||"lt"})}catch(e){}}
+function snapshot(){
+ try{if(!window.caches)return;
+  const bestId=(()=>{try{const s=ld("dmcount",{per:{}});let b="nova",m=-1;for(const k in s.per||{})if(s.per[k]>m){m=s.per[k];b=k}return b}catch(e){return"nova"}})();
+  const u=new URL("remind.json",location.href).href;
+  caches.open("lt-remind").then(async c=>{let o={};try{const r=await c.match(u);if(r)o=await r.json()}catch(e){}
+   const d={notif:!!M.notif,bday:M.bday,name:nmU(),who:who(bestId),lastSeen:Date.now(),lastB:o.lastB||0,lastN:o.lastN||0};
+   await c.put(u,new Response(JSON.stringify(d)))}).catch(()=>{})}catch(e){}}
+async function regPeriodic(){
+ try{if(!M.notif||!navigator.serviceWorker)return;const r=await navigator.serviceWorker.ready;
+  if(r&&r.periodicSync&&r.periodicSync.register)await r.periodicSync.register("lt-remind",{minInterval:12*HOUR})}catch(e){}}
+
+/* ---------------- reach out in private chats ---------------- */
+function deliverDM(id,text){
+ const b=br[id];b.hist.push({r:"a",t:text});b.hist=b.hist.slice(-60);sv("b:"+id,b);
+ const viewing=tab==="chat"&&cur===id&&document.visibilityState!=="hidden";
+ if(viewing){try{draw()}catch(e){}}else{window.__dm=window.__dm||{};window.__dm[id]=(window.__dm[id]||0)+1;try{sv("dm",window.__dm)}catch(e){}try{if(tab==="panels")draw()}catch(e){}}
+ return viewing}
+const SENS=/hospital|surger|sick|ill\b|died|death|funeral|hurt|depress|anxi|bipolar|paranoi|suicid|kill|abus|cancer|pain|therap|doctor|medic|cry|scared|afraid|panic|hate|angry|broke up|divorce|fired|money|debt|rent|bill/i;
+function memLine(id){
+ const T=now();
+ const c=M.gm.filter(m=>m.w==="u"&&T-m.ts>4*HOUR&&T-m.ts<4*DAY&&!M.used[m.ts]&&m.t.split(" ").length>=5&&!/\?\s*$/.test(m.t)&&!SENS.test(m.t)&&!/^(?:hey|hi|hello|yo|ok|lol)\b/i.test(m.t));
+ if(!c.length)return null;const m=pickR(c);M.used[m.ts]=1;
+ const k=Object.keys(M.used);if(k.length>200)k.slice(0,100).forEach(x=>delete M.used[x]);
+ const n=nmU();
+ return{text:pickR(["Hey"+(n?" "+n:"")+". I was thinking about what you said in the group "+dayLabel(m.ts)+": “"+m.t.slice(0,100)+"”. How’s that going?","Been thinking about this from the group "+dayLabel(m.ts)+": “"+m.t.slice(0,100)+"”. Any update?","Quick check-in, just us. You said “"+m.t.slice(0,100)+"” in the group "+dayLabel(m.ts)+". How did it turn out?"]),note:"thinking-of-you"}}
+function dmText(id){
+ const bi=M.bday?bdInfo():null,T=now(),n=NAMEDAY();
+ if(bi&&bi.today){const w=W();w.ids=w.ids||{};if(!w.ids[id]&&gs.dm&&gs.dm.on&&!(gs.dm.quiet&&(new Date(T).getHours()>=22||new Date(T).getHours()<8))){w.ids[id]=1;save();return{text:WISH[id](n),note:"Happy birthday"}}}
+ if(T-M.lastDM<3*HOUR)return null;
+ if(window.LIFE&&LIFE.dmBlock&&LIFE.dmBlock(id))return null;
+ if(bi&&bi.days>0&&bi.days<=7&&Math.random()<.35){const k="dm-"+dkey(T);if(!M.cd[k]){M.cd[k]=1;M.lastDM=T;save();return{text:COUNT(n,bi.days,bi.label,bi.wd),note:"Birthday coming up"}}}
+ if(Math.random()<.4){const t=memLine(id);if(t){M.lastDM=T;save();return t}}
+ return null}
+if(window.EVERYDAY&&window.EVERYDAY.ping){const _p=window.EVERYDAY.ping;
+ window.EVERYDAY.ping=function(id,force){
+  try{if(!quiet()){const t=dmText(id);if(t){const viewing=deliverDM(id,t.text);if(!viewing)notify(who(id)+(t.note==="Happy birthday"?" 🎂":""),t.note==="thinking-of-you"?"Thinking of you. Open when you have a minute.":t.text,"dm-"+id);return true}}}catch(e){}
+  return _p.apply(this,arguments)}}
+
+/* ---------------- replies ---------------- */
+const MONRE="(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)";
+const BSET=new RegExp("\\b(?:my (?:birthday|bday|birth day) (?:is|falls on|is on|on)|i was born(?: on)?)\\s+(?:on )?(?:the )?"+MONRE+"\\.?\\s+(\\d{1,2})(?:st|nd|rd|th)?(?:,?\\s*(\\d{4}))?","i");
+const BSET2=/\bmy (?:birthday|bday) (?:is|on) (\d{1,2})[\/-](\d{1,2})(?:[\/-](\d{2,4}))?/i;
+const BASK=/(?:when(?:'s| is| was)?|what(?:'s| is)?|what day is|how (?:long|many days|far)|do you (?:know|remember)|is) (?:\w+ ){0,4}?my (?:birthday|bday|birth day)|my (?:birthday|bday) (?:soon|coming|close|this|next)|how old (?:am i|will i be|will i turn|do i turn|am i turning)|when do i turn/i;
+const HOL=[["christmas",11,25],["new year",0,1],["halloween",9,31],["valentine",1,14],["independence day",6,4],["fourth of july",6,4]];
+function daysTo(m,d){const T=now(),td=mid(T),y=new Date(T).getFullYear();let x=new Date(y,m,d);let diff=Math.round((x-td)/DAY);if(diff<0)diff=Math.round((new Date(y+1,m,d)-td)/DAY);return diff}
+let lastRecall=0;
+function memoReply(a,q){
+ if(typeof q!=="string"||q.length>220)return null;
+ const s=q.toLowerCase().replace(/[’‘]/g,"'").replace(/\s+/g," ").trim();if(!s)return null;
+ /* clock */
+ const noPlace=!/\b(?:in|at|for) (?!the (?:morning|evening|moment|afternoon|night)|this|my|your|a )[a-z]{3,}/.test(s.replace(/right now|at the moment/g,""));
+ if(noPlace&&/^(?:hey |hi |yo )?(?:what(?:'s| is) the time|what time is it|current time|time is it|what time do you have|got the time|tell me the time)/.test(s)){
+  const d=new Date(now());return"It’s "+d.toLocaleTimeString([],{hour:"numeric",minute:"2-digit"})+" on "+WD[d.getDay()]+", "+MON[d.getMonth()]+" "+d.getDate()+"."}
+ if(/^(?:what(?:'s| is) (?:the )?(?:date|day)(?: today)?|what day is it|what(?:'s| is) today(?:'s date)?|what is today|today'?s date|what year is it|what month is it|what day of the week is it)\b/.test(s)){
+  const d=new Date(now());return"Today is "+WD[d.getDay()]+", "+MON[d.getMonth()]+" "+d.getDate()+", "+d.getFullYear()+"."}
+ if(/(?:is|are) (?:your|the) (?:clock|time|date) (?:right|correct|accurate)|do you know (?:the |what )?(?:time|date)|are you connected|synced? (?:the )?(?:time|clock)/.test(s)&&/clock|time|date|sync|connected/.test(s)){
+  sync();return clockNote()+" I tell time from your phone, so I know the day and time even offline."}
+ for(const h of HOL){if(new RegExp("(?:how (?:long|many days)|when(?:'s| is)|days? (?:until|till|to)).*"+h[0]).test(s)){const dd=daysTo(h[1],h[2]);return dd===0?"That’s today!":dd===1?"That’s tomorrow.":"That’s "+dd+" days away."}}
+ /* birthday */
+ if(/\b(?:forget|delete|remove) my (?:birthday|bday)\b/.test(s)){M.bday=null;save();return"Okay. I’ve forgotten your birthday. Tell me again anytime: “my birthday is December 8”."}
+ let m=s.match(BSET);if(m){const mo=MS.indexOf(m[1].slice(0,3).toLowerCase()),dd=+m[2];if(mo>=0&&dd>=1&&dd<=31){const yy=m[3]?+m[3]:0;M.bday={m:mo+1,d:dd,y:yy&&yy>1900&&yy<2100?yy:(M.bday&&M.bday.y)||0};save();const bi=bdInfo();return"Got it. Your birthday is "+MON[mo]+" "+dd+". That’s "+(bi.today?"today! Happy birthday!":bi.days===1?"tomorrow!":"in "+bi.days+" days.")+" I’ll remember it."}}
+ m=s.match(BSET2);if(m){const mo=+m[1],dd=+m[2];if(mo>=1&&mo<=12&&dd>=1&&dd<=31){M.bday={m:mo,d:dd,y:M.bday?M.bday.y:0};save();return"Got it. Your birthday is "+MON[mo-1]+" "+dd+". I’ll remember it."}}
+ if(BASK.test(s)){
+  if(!M.bday)return"I don’t know it yet. Tell me: “my birthday is December 8”.";
+  const bi=bdInfo();
+  if(/how old|turn/.test(s)){if(!M.bday.y)return"Tell me the year you were born and I’ll do the math. Say “I was born December 8, 1988”, for example.";return bi.today?"You’re "+bi.turning+" today! Happy birthday!":"You’ll turn "+bi.turning+" on "+bi.label+", which is in "+bi.days+" days."}
+  if(bi.today)return"It’s TODAY! Happy birthday"+(nmU()?", "+nmU():"")+"! 🎂";
+  return"Your birthday is "+bi.label+". That’s "+(bi.days===1?"tomorrow":bi.days+" days from now")+", a "+bi.wd+"."+(bi.turning?" You’ll turn "+bi.turning+".":"")}
+ /* recall of group conversations */
+ const inGroup=tab==="group";
+ const R1=s.match(/\b(?:what (?:did|have) (?:we|i|you guys|everyone) (?:talk(?:ed)?|chat(?:ted)?|say|said|discuss(?:ed)?|tell(?:ed)?|told)|catch me up|recap|summari[sz]e (?:the |our )?(?:group|chat|conversation|talk)|what(?:'s| is) been (?:going on|happening) in (?:the )?group)\b.*?(yesterday|today|earlier|last night|this week|recently|lately|last time|before)?\s*$/);
+ if(R1&&(/group|chat|talk|we|us|conversation|catch me up|recap|told/.test(s))){
+  const rg=/yesterday|last night/.test(s)?"yesterday":/today|earlier/.test(s)?"today":/this week/.test(s)?"week":/recent|lately|last time|before/.test(s)?"recent":"recent";
+  if(inGroup&&Date.now()-lastRecall<4000)return"What they said. Ask me about any part of it.";
+  lastRecall=Date.now();return recap(rg)}
+ let r2=s.match(/\bdo you (?:guys )?remember (?:when |what |that |the time |how )?(.{4,80})$/)||s.match(/\bremember when (.{4,80})$/)||s.match(/\bwhat did (?:i|we) (?:say|tell you|talk) about (.{3,60})$/)||s.match(/\bwhat (?:was|were) (?:i|we) (?:saying|talking) about (.{3,60})$/);
+ if(r2&&!/^(?:my name|my birthday|my bday|me\b|who i am)/.test(r2[1])){
+  const ans=recallAnswer(r2[1].replace(/[?.!]+$/,""));
+  if(ans){if(inGroup&&Date.now()-lastRecall<4000)return"Same as what they said. Want more detail?";lastRecall=Date.now();return ans}}
+ return null}
+const _r=reply;
+reply=function(a,q){
+ let o=null;try{o=memoReply(a,q)}catch(e){}
+ if(typeof o==="string"&&o)return o;
+ const res=_r.call(this,a,q);
+ try{wish1(a)}catch(e){}
+ return res};
+
+/* ---------------- settings card ---------------- */
+const hx=x=>String(x).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+act.memoNotif=async()=>{
+ try{if(!M.notif){if(!("Notification" in window)){M.nmsg="This browser can’t show notifications.";save();draw();return}
+   const p=Notification.permission==="granted"?"granted":await Notification.requestPermission();
+   if(p!=="granted"){M.nmsg="Notifications are blocked for this app in your browser settings.";save();draw();return}
+   M.notif=true;M.nmsg="Notifications on.";save();snapshot();regPeriodic();
+   try{const r=await navigator.serviceWorker.ready;if(r.showNotification)r.showNotification("The Legendary Twelve",{body:"Test: this is how a reminder will look.",tag:"lt-test",icon:"icon-192.png"})}catch(e){}}
+  else{M.notif=false;M.nmsg="Notifications off.";save();snapshot()}}catch(e){}
+ draw()};
+act.memoClear=()=>{M.gm=[];M.used={};save();draw()};
+act.memoSync=async()=>{M.nmsg=(await sync())?"Clock checked online.":"Couldn’t reach the time check (offline?). Using your phone’s clock.";save();draw()};
+const _vc=V.ctl;V.ctl=function(){
+ const bi=M.bday?bdInfo():null,d=new Date(now());
+ return _vc.call(V)+`<h3>Memory &amp; reach-out</h3><div class="box"><p class="st"><b>Now:</b> ${hx(WD[d.getDay()]+", "+MON[d.getMonth()]+" "+d.getDate()+", "+d.toLocaleTimeString([],{hour:"numeric",minute:"2-digit"}))}. ${hx(clockNote())}</p><p class="st"><b>Birthday:</b> ${bi?hx(bi.label+(bi.today?" (today!)":" · in "+bi.days+" days")):"not set. Tell any assistant “my birthday is December 8”."}</p><p class="st"><b>Group memory:</b> ${M.gm.filter(m=>m.w==="u").length} of your group messages saved on this phone. Ask “what did we talk about yesterday?” or “do you remember when I said…”. Nothing is saved from moments you ask for care.</p><p class="st">Private messages and birthday wishes arrive while the app is open. For reminders when the app is in the background, turn on notifications. Best effort only: if the app and browser are fully closed, nobody can message you, and some phones never allow background reminders.</p><p class="st">${hx(M.nmsg||"")}</p><button data-a="memoNotif">${M.notif?"Turn notifications off":"Turn notifications on"}</button> <button data-a="memoSync">Check clock online</button> <button data-a="memoClear">Forget group memory</button></div>`};
+
+/* ---------------- lifecycle ---------------- */
+const _pp=post;post=function(w,t,pr){try{rec(w,t)}catch(e){}return _pp.call(this,w,t,pr)};
+setTimeout(()=>{sync();birthdayCheck();snapshot();regPeriodic()},6000);
+setInterval(()=>{try{birthdayCheck();snapshot()}catch(e){}},5*MIN);
+setInterval(()=>{sync()},30*MIN);
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"){setTimeout(()=>{try{birthdayCheck()}catch(e){}},4000)}else snapshot()});
+addEventListener("pagehide",snapshot);
+window.MEMO={M:()=>M,now,info:bdInfo,check:birthdayCheck,recap,find:findMem,reply:memoReply,sync,dmText,WISH,save};
+}catch(e){try{console.error("memo layer",e)}catch(x){}}})();
 </script>
 <script>
 /* CARE layer (outermost). Understands "I'm in the hospital", "I'm having a hard time", "something happened to me",
