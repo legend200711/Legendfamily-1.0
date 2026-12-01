@@ -2184,7 +2184,7 @@ try{if(typeof draw==="function")draw()}catch(e){}
 "use strict";
 const P="ls6:",CK="lsgh:cfg",PK="lsgh:pw",SAFE="lsgh:safety",IT=250000;
 const EXC=new Set(["ls6:t","ls6:bk"]);
-const MEMK=/^ls6:(b:|prof$|pers$|grp$|ci$|follow$|epi$|dm|memo$|care$|jk$|p12$)/,KNK=/^ls6:(shared|vault|nf|gv|audit|reg|perm|fkc)$/;
+const MEMK=/^ls6:(b:|prof$|pers$|grp$|ci$|follow$|epi$|dm|memo$|care$|jk$|p12$|style$|jv$)/,KNK=/^ls6:(shared|vault|nf|gv|audit|reg|perm|fkc)$/;
 const enc=new TextEncoder(),dec=new TextDecoder();
 const b64=u=>{let s="";for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode.apply(null,u.subarray(i,i+32768));return btoa(s)};
 const unb64=s=>{const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u};
@@ -2817,6 +2817,528 @@ reply=function(a,q){
  return _r.call(this,a,q)};
 window.JOKEPOOL=J;
 }catch(e){}})();
+</script>
+<script>
+/* ADAPT layer: all 12 adjust to how Chris talks and notice how he seems.
+   Style is learned as statistics only (message length, lowercase, punctuation, laughs, greetings and slang from a fixed
+   word list, emojis, time of day). No message text is stored. How he seems is read from cues in what he types
+   (punctuation, caps, emojis, words like "ugh"), per chat: the group read is shared, a private chat's read stays with
+   that assistant. Rule-based and honest: it only knows what he types, can be wrong, and backs off when corrected.
+   Sits inside the care, Fallen, profile and memory layers, so their replies are never changed. */
+(function(){try{
+const KEY="style",MIN=60000,HOUR=3600000,DAY=86400000,MINN=10;
+let S=ld(KEY,null);
+const fresh=()=>({v:1,n:0,a:{},slang:{},laugh:{},greet:{},emo:{},hours:{},cx:{},said:{},hold:{},corr:{},day:{d:"",n:0},late:"",o:{on:true,notice:true,level:1},msg:""});
+if(!S||typeof S!=="object"||!S.a)S=fresh();
+["slang","laugh","greet","emo","hours","cx","said","hold","corr"].forEach(k=>S[k]=S[k]||{});S.o=S.o||{on:true,notice:true,level:1};S.day=S.day||{d:"",n:0};
+const save=()=>{try{sv(KEY,S)}catch(e){}};
+const pick=a=>a[Math.random()*a.length|0];
+const cap=t=>t?t.charAt(0).toUpperCase()+t.slice(1):t;
+const N=s=>String(s).toLowerCase().replace(/[’‘]/g,"'").replace(/\s+/g," ").trim();
+const dkey=t=>{const d=new Date(t-5*HOUR);return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate()};
+const careOn=()=>{try{return !!(window.CARE&&CARE.quiet())}catch(e){return false}};
+const careMsg=s=>{try{return (typeof CR!=="undefined"&&CR.test(s))||!!(window.CARE&&CARE.detect&&CARE.detect(CARE.norm?CARE.norm(s):s))}catch(e){return false}};
+/* ---------------- style learning (numbers only) ---------------- */
+const EMOJI=/\p{Extended_Pictographic}/gu,EMO1=/\p{Extended_Pictographic}/u;
+const SAFE=new Set(["😂","🤣","🔥","💯","😎","👍","🙌","😅","😁","😄","❤","💙","💚","🖤","🤘","🎸","🎶","👀","😏","💪","✨","🙏","😆","💀"]);
+const SL=[["bro",/\bbro\b|\bbrah\b/],["bruh",/\bbruh+\b/],["dude",/\bdude\b/],["fam",/\bfam\b/],["fr",/\bfr\b/],["ngl",/\bngl\b/],["tbh",/\btbh\b/],["bet",/^bet\b|\bbet[.!]*$/],["lowkey",/\blowkey\b/],["deadass",/\bdeadass\b/],["legit",/\blegit\b/],["dope",/\bdope\b/],["fire",/\b(?:that'?s|it'?s|is|so) fire\b/],["yo",/^yo+\b/],["sup",/\bsup\b|\bwass?up\b/],["wyd",/\bwyd\b/],["idk",/\bidk\b/],["smh",/\bsmh\b/],["gonna",/\bgonna\b/],["wanna",/\bwanna\b/],["kinda",/\bkinda\b/],["tho",/\btho\b/],["nah",/\bnah+\b/],["yeah",/\byeah+\b|\bye\b/],["yes",/\byes\b/],["aight",/\baight\b|\bight\b/],["imma",/\bimma\b/],["yall",/\by'?all\b/]];
+const LA=[["lmao",/\blmf?ao+\b/],["lol",/\blol+\b/],["haha",/\b(?:ha){2,}h?\b|\bhehe+\b/],["😂",/[😂🤣]/u],["💀",/💀/u]];
+const GR=[["yo",/^yo+\b/],["sup",/^(?:sup|wass?up|what'?s up|whats good|what'?s good|wsg)\b/],["hey",/^(?:hey+|heyy+)\b/],["hi",/^hi+\b/],["hello",/^hello\b/]];
+function ema(k,x){const n=S.n,al=Math.max(1/n,.08);S.a[k]=S.a[k]===undefined?x:S.a[k]+(x-S.a[k])*al}
+function learn(t){
+ const raw=String(t).trim();if(!raw||raw.length>700||/^learn:/i.test(raw))return;
+ const s=N(raw),w=raw.split(/\s+/).filter(Boolean),L=raw.replace(/[^A-Za-z]/g,"");
+ S.n++;ema("len",w.length);
+ if(L.length>=3)ema("lower",L===L.toLowerCase()?1:0);
+ ema("punct",/[.!?]["”’)]?\s*$/.test(raw)?1:0);ema("excl",/!/.test(raw)?1:0);
+ const em=(raw.match(EMOJI)||[]).map(e=>e.replace(/️/g,""));ema("emoji",em.length?1:0);
+ em.forEach(e=>{if(SAFE.has(e))S.emo[e]=(S.emo[e]||0)+1});
+ SL.forEach(([k,re])=>{if(re.test(s))S.slang[k]=(S.slang[k]||0)+1});
+ LA.forEach(([k,re])=>{if(re.test(s))S.laugh[k]=(S.laugh[k]||0)+1});
+ GR.forEach(([k,re])=>{if(re.test(s))S.greet[k]=(S.greet[k]||0)+1});
+ const h=new Date().getHours();S.hours[h]=(S.hours[h]||0)+1}
+const rate=k=>S.n?(S.slang[k]||0)/S.n:0;
+const uses=k=>S.n>=MINN&&rate(k)>=.12;
+const top=o=>{let b=null,m=0;for(const k in o)if(o[k]>m){m=o[k];b=k}return b};
+const topLaugh=()=>{const k=top(S.laugh);return k&&S.laugh[k]>=3?k:null};
+const topGreet=()=>{const k=top(S.greet);if(!k)return null;const tot=Object.values(S.greet).reduce((a,b)=>a+b,0);return S.greet[k]>=3&&S.greet[k]/tot>=.4?k:null};
+const topEmoji=()=>{const k=top(S.emo);return k&&S.emo[k]>=3&&(S.a.emoji||0)>=.2?k:null};
+const lateShare=()=>{let a=0,t=0;for(const h in S.hours){t+=S.hours[h];if(+h<5)a+=S.hours[h]}return t?a/t:0};
+/* ---------------- reading how he seems ---------------- */
+const CAPS=/\b[A-Z]{3,}\b(?:\W+\b[A-Z]{2,}\b)+|\b[A-Z]{4,}\b/;
+const ELONG=/([a-z])\1{3,}/;
+const CUES={
+ hyped:[[/!{2,}/,2,"lots of !!","p"],[/!/,1,"!","p"],[/\blet'?s+ go+\b|\byes{3,}\b|\byay+\b|\bhyped?\b|\bpumped\b|\bstoked\b|\bso excited\b|\bcan'?t wait\b|\blet'?s get it\b|\bw+o+o+h*o*\b/,3,"hype words","w"],[/[🔥🙌🎉💯🤩]/u,2,"🔥/🙌","e"],[/\b(?:amazing|awesome|incredible)\b/,1,"big words","w"]],
+ happy:[[/\b(?:good|great|happy|glad|nice|love (?:it|this|that)|feeling good|blessed|grateful|proud)\b/,2,"happy words","w"],[/[😊🙂😁😄❤💙💚😌]/u,2,"happy emojis","e"]],
+ joking:[[/\b(?:lol+|lmf?ao+|(?:ha){2,}h?|hehe+|jk|just kidding|rofl)\b/,2,"laughing","i"],[/[😂🤣😜😝😆💀]/u,2,"laughing emojis","e"]],
+ frustrated:[[/\bu+gh+\b|\bargh+\b|\bwtf\b|\bffs\b|\bsmh\b/,3,"“ugh”-type words","i"],[/\b(?:annoy(?:ed|ing)|pissed|mad(?! (?:good|nice|fun|chill))|angry|irritat\w*|frustrat\w*|fed up|sick of|tired of|can'?t stand)\b/,3,"frustrated words","w"],[/\b(?:hate (?:this|it|that|when|everything)|stupid|useless)\b/,2,"“stupid/hate this”","w"],[/\b(?:won'?t work|doesn'?t work|not working|keeps? (?:crashing|breaking|failing|freezing))\b/,2,"something not working","w"],[/[😤😡🤬😠]/u,3,"angry emojis","e"]],
+ stressed:[[/\b(?:stress(?:ed|ful)?|overwhelm\w*|so much to do|too much going on|behind on|deadline|swamped|freaking out)\b/,3,"stress words","w"]],
+ tired:[[/\btired\b(?! of)|\bexhausted\b|\bsleepy\b|\bworn out\b|\bdrained\b|\blong day\b|\bneed (?:sleep|a nap)\b|\bso done\b/,3,"tired words","w"],[/[😴🥱]/u,3,"sleepy emojis","e"]],
+ down:[[/\b(?:sad|bummed|meh|blah|not (?:great|good|okay|ok)|rough day|bad day|lonely|feel like crap|crappy day|kinda off|feeling down|feel down|been down)\b|\bi'?m (?:so |kinda |a bit |a little )?down\b(?! (?:for|to|with))/,3,"down words","w"],[/[😔😢😞☹🙁😭]/u,2,"sad emojis","e"]]};
+const NEG=new Set(["frustrated","stressed","tired","down","curt"]);
+const NEGATED=/\b(?:not|never|no|isn'?t|wasn'?t|ain'?t|don'?t|didn'?t|aren'?t)\s+(?:\w+\s+)?$/;
+const ABOUTYOU=/\b(?:are|r) (?:u|you)\b|\byou (?:mad|tired|sad|ok|okay|good|hyped|annoyed)\b|\bis (?:he|she|it|they|your)\b/;
+const FIRST=/\b(?:i|i'?m|im|me|my day|feeling|feel|this|it'?s|its|ugh)\b/;
+const THIRD=/\b(?:he|she|they|his|her|their|my (?:sister|brother|mom|dad|mother|father|friend|wife|girlfriend|boyfriend|cat|dog|son|daughter|kid|cousin|aunt|uncle|grandma|grandpa)|someone|people|everyone|(?:the|that|this) (?:movie|song|show|game|book|video|episode))\b/;
+const MEI=/\b(?:i|i'?m|im|me)\b/;
+function scoreMsg(raw){
+ const s=N(raw),out={};const cues={},types={};
+ if(ABOUTYOU.test(s))return{st:"neutral",sc:0,cu:[],ty:[]};
+ for(const st in CUES)for(const [re,w,label,ty] of CUES[st]){
+  const m=(st==="hyped"&&ty==="p")?raw.match(re):s.match(re);if(!m)continue;
+  if(ty==="w"&&m.index!==undefined&&NEGATED.test(s.slice(0,m.index))&&!/^not /.test(m[0]))continue;
+  if(ty==="w"&&((THIRD.test(s)&&!MEI.test(s))||(!FIRST.test(s)&&s.split(" ").length>5)))continue;
+  out[st]=(out[st]||0)+w;(cues[st]=cues[st]||[]).push(label);(types[st]=types[st]||[]).push(ty)}
+ if(CAPS.test(raw)&&!/^[A-Z ]{1,4}$/.test(raw)){const neg=out.frustrated>0;const k=neg?"frustrated":"hyped";out[k]=(out[k]||0)+2;(cues[k]=cues[k]||[]).push("ALL CAPS");(types[k]=types[k]||[]).push("p")}
+ if(ELONG.test(s)&&(out.hyped||out.happy||out.joking)){out.hyped=(out.hyped||0)+1;(cues.hyped=cues.hyped||[]).push("stretched words");(types.hyped=types.hyped||[]).push("p")}
+ const words=s.split(" ").length;
+ if(S.n>=15&&(S.a.len||0)>=6&&words<=2&&/^(?:k|kk|ok|okay|fine|whatever|sure|idc|nvm|cool|yeah|ya|no|nope|mhm|hm+)[.!]*$/.test(s)){const w=/^(?:whatever|idc|nvm|fine)/.test(s)?3:2;out.curt=w;cues.curt=["short replies"];types.curt=["c"]}
+ let best="neutral",sc=0;for(const k in out)if(out[k]>sc){sc=out[k];best=k}
+ if(sc<2)return{st:"neutral",sc:0,cu:[],ty:[]};
+ return{st:best,sc,cu:cues[best]||[],ty:types[best]||[]}}
+const EXPL=/\b(?:i'?m|im|i am|i feel|feeling|i'?ve been|been feeling|i get)\b/;
+function observe(t,a){
+ const raw=String(t||"").trim();if(!raw)return;
+ const s=N(raw);if(careMsg(raw.replace(/[’‘]/g,"'"))||careMsg(s))return;
+ learn(raw);
+ const ctx=a?"dm:"+a.id:"group",r=scoreMsg(raw);
+ const c=S.cx[ctx]=S.cx[ctx]||{l:[]};
+ c.l.push({t:Date.now(),st:r.st,sc:r.sc,cu:r.cu,ty:r.ty,ex:EXPL.test(s)&&r.ty.includes("w")});
+ c.l=c.l.filter(x=>Date.now()-x.t<40*MIN).slice(-10);save()}
+const THR={hyped:3,happy:3,joking:3,frustrated:3,stressed:3,tired:3,down:3,curt:6};
+function read(ctx){
+ const c=S.cx[ctx];const none={state:"neutral",conf:0,why:[],ex:false,last:0};if(!c||!c.l.length)return none;
+ const T=Date.now(),sum={},why={},ex={};let tot=0,lastT={};
+ c.l.forEach(x=>{if(x.st==="neutral"){tot+=1*Math.pow(.5,(T-x.t)/(10*MIN));return}const w=x.sc*Math.pow(.5,(T-x.t)/(10*MIN));sum[x.st]=(sum[x.st]||0)+w;tot+=w;(why[x.st]=why[x.st]||[]).push(...x.cu);if(x.ex)ex[x.st]=true;lastT[x.st]=Math.max(lastT[x.st]||0,x.t)});
+ let best=null,m=0;for(const k in sum)if(sum[k]>m){m=sum[k];best=k}
+ if(!best||T-lastT[best]>25*MIN||m<THR[best]+Math.min(3,S.corr[best]||0)-.1)return none;
+ return{state:best,conf:tot?m/tot:0,why:[...new Set(why[best])].slice(0,3),ex:!!ex[best],last:lastT[best]}}
+const LABEL={hyped:"hyped up",happy:"in a good mood",joking:"in a goofy, joking mood",frustrated:"frustrated",stressed:"stressed",tired:"tired",down:"a little down",curt:"kind of quiet, or busy"};
+/* ---------------- what they say back ---------------- */
+const NOTE={
+ hyped:["You’re fired up!","Somebody’s hyped!","I can feel the energy from here!"],
+ happy:["You sound good today.","Love this energy from you."],
+ joking:["You’re in a goofy mood. I’m here for it.","Okay, jokes are flying today."],
+ frustrated:["Sounds like something’s got you heated. Want to vent, or want me to help fix it?","I can tell that’s getting to you. Talk to me. What happened?"],
+ stressed:["Sounds like a lot on your plate. Want to talk it through, or need a minute?","That’s a lot at once. What’s the biggest thing right now?"],
+ tired:["You sound worn out. Long day?","You sound tired. We can keep it easy tonight."],
+ down:["You seem a little down. I’m here if you want to talk, or we can just hang.","Something feels off today. Want to talk about it, or want a distraction?"],
+ curt:["Short answers tonight. All good, or just busy?","You’re quiet today. No pressure, I’m here."]};
+const ACK={frustrated:["Okay, let’s sort this out. ","Ugh, I hear you. "],stressed:["One thing at a time. "],tired:["Quick version: "],down:[""],curt:[""]};
+const today=()=>{const d=new Date();return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate()};
+let G={k:"",t:0,done:false};
+function canNotice(ctx,state){
+ if(!S.o.notice||careOn())return false;const T=Date.now();
+ if(S.hold[ctx]&&T<S.hold[ctx])return false;
+ if(S.said[ctx+":"+state]&&T-S.said[ctx+":"+state]<3*HOUR)return false;
+ if(S.day.d!==today())S.day={d:today(),n:0};if(S.day.n>=6)return false;
+ return true}
+function mark(ctx,state){S.said[ctx+":"+state]=Date.now();S.last=S.last||{};S.last[ctx]={state,t:Date.now()};S.day.n++;save()}
+const isQ=(raw,s)=>/\?\s*$/.test(raw)||/^(?:what|whats|how|why|who|where|when|which|does|do|did|is|are|can|could|would|should|will|explain|describe|tell|list|give|show|help)\b/.test(s);
+function soften(r){
+ let x=r.replace(/^(?:ha(?:ha)*|lol|lmf?ao|hehe)[!,.]*\s+/i,"").replace(EMOJI,"").replace(/️/g,"").replace(/\s{2,}/g," ").trim();
+ x=x.replace(/([^?])!+/g,"$1.").replace(/\.{2,}/g,".");
+ const parts=x.split(/(?<=[.?])\s+/);if(parts.length>2)x=parts.slice(0,2).join(" ");
+ return cap(x)}
+function hype(r){if(/!/.test(r))return r;let x=r.replace(/^([^.?]{2,90})\./,"$1!");if(x===r&&r.length<140&&Math.random()<.5)x=pick(["Let’s go! ","Ayy! ","Yesss! "])+r;return x}
+const ADDR=/\b(?:bro|dude|fam|chris|friend|buddy|little brother|nephew|kid|kids|man|homie|boss|legend)\b/i;
+const NAMES=/^(?:I\b|I’|I'|Legend|Nova|Titan|Aurora|Vex|Oracle|Sterling|Volt|Relic|Blaze|Glitch|Panther|Chris|Fallen|FALLEN|LEGEND|OK\b)/;
+function styleT(r,s,neg){
+ if(!S.o.on||S.n<MINN)return r;let x=r;const strong=S.o.level>=2;
+ const g=topGreet();
+ if(g&&/^(?:yo+|sup|wass?up|what'?s up|what'?s good|hey+|hi+|hello)\b/.test(s)&&Math.random()<.7){const word={yo:"Yo",sup:"Sup",hey:"Hey",hi:"Hi",hello:"Hello"}[g];x=x.replace(/^(?:hey+|hi+|hello|yo+|sup|hiya|heyy+)\b/i,word)}
+ const lg=topLaugh();
+ if(lg&&!neg&&/\b(?:lol+|lmf?ao+|(?:ha){2,}|hehe+)\b|[😂🤣💀]/u.test(s)){
+  const tok={lmao:"Lmao",lol:"Lol",haha:"Haha","😂":"😂","💀":"💀"}[lg];
+  const LEAD=/^(?:ha(?:ha)*|lol|lmf?ao|hehe)[!,.]*\s+/i,word=/^[A-Z]/.test(tok);
+  const low=y=>NAMES.test(y)?y:y.charAt(0).toLowerCase()+y.slice(1);
+  if(LEAD.test(x))x=word?tok+" "+low(x.replace(LEAD,"")):cap(x.replace(LEAD,""))+" "+tok;
+  else if(x.length<160&&Math.random()<.35)x=word?tok+" "+low(x):x+" "+tok}
+ if(uses("gonna"))x=x.replace(/\bgoing to (?=(?:be|do|go|make|try|get|have|need|see|tell|help|keep|say|love|like|start|stop|call|text|write|play|work|build|fix|check|find|take|give|show|come|run|eat|sleep|watch|listen)\b)/g,"gonna ");
+ if(uses("wanna"))x=x.replace(/\bwant to\b/g,"wanna");
+ if(uses("kinda"))x=x.replace(/\bkind of\b/g,"kinda");
+ if(uses("fr"))x=x.replace(/\bfor real\b/gi,"fr");
+ if(uses("ngl"))x=x.replace(/^(?:Honestly|To be honest|Not gonna lie),\s*/,"Ngl, ");
+ else if(uses("tbh"))x=x.replace(/^(?:Honestly|To be honest),\s*/,"Tbh, ");
+ if(uses("aight")&&Math.random()<.5)x=x.replace(/^Alright\b/,"Aight");
+ if(uses("bet")&&Math.random()<.4)x=x.replace(/^(?:Okay|Ok|Sure|Got it|Sounds good)[.!]?(?=\s|$)/,"Bet.");
+ if(uses("yeah")&&rate("yeah")>rate("yes"))x=x.replace(/^Yes\b/,"Yeah");
+ if(uses("nah"))x=x.replace(/^No(?=[,.! ])/,"Nah");
+ const voc=["bro","dude","fam"].filter(uses).sort((a,b)=>rate(b)-rate(a))[0];
+ if(voc&&!neg&&!ADDR.test(x)&&Math.random()<.25)x=x.replace(/^([^.!?\n]{3,70}?)([.!?])/,(m,a,p)=>a+", "+voc+p);
+ const em=topEmoji();
+ if(em&&!neg&&x.length<120&&!EMO1.test(x)&&Math.random()<.2)x=x+" "+em;
+ if(strong){
+  if(uses("idk"))x=x.replace(/\bI don’t know\b/g,"idk").replace(/\bI don't know\b/g,"idk");
+  if((S.a.lower||0)>=.7&&!NAMES.test(x))x=x.charAt(0).toLowerCase()+x.slice(1);
+  if((S.a.punct||1)<.3)x=x.replace(/\.$/,"")}
+ return x}
+function adapt(a,q,r){
+ if(typeof r!=="string"||!r||typeof q!=="string")return r;
+ if(r.length>320||/\n/.test(r))return r;
+ const raw=q.trim(),s=N(raw),ctx=typeof tab!=="undefined"&&tab==="group"?"group":"dm:"+a.id;
+ if(careOn())return soften(r);
+ const cs=read(ctx),neg=NEG.has(cs.state),Q=isQ(raw,s);
+ let out=r,noted=false;
+ /* late at night, if that's unusual for him */
+ const h=new Date().getHours();
+ if(S.o.notice&&h<5&&S.late!==dkey(Date.now())&&lateShare()<.25&&S.n>=MINN&&!neg){S.late=dkey(Date.now());save();out="Up late, huh? "+out;noted=true}
+ const gk=s+"|"+Math.floor(Date.now()/15000);
+ const groupOK=ctx!=="group"||G.k!==gk||!G.done;
+ if(!noted&&cs.state!=="neutral"&&!cs.ex&&groupOK&&canNotice(ctx,cs.state)){
+  if(ctx==="group")G={k:gk,t:Date.now(),done:true};
+  mark(ctx,cs.state);noted=true;
+  if(neg){if(!Q)return pick(NOTE[cs.state]);out=pick(ACK[cs.state]||[""])+soften(r)}
+  else out=pick(NOTE[cs.state])+" "+(cs.state==="hyped"?hype(r):r)}
+ else if(neg)out=soften(out);
+ else if(cs.state==="hyped")out=hype(out);
+ return styleT(out,s,neg)}
+/* ---------------- questions and commands ---------------- */
+const MOODQ=/\b(?:how (?:am i|i'?m) (?:acting|coming across|seeming|sounding)|how do i (?:seem|sound|come across)(?: (?:today|tonight|right now))?|(?:what(?:'s| is)|how(?:'s| is)) my (?:mood|vibe|energy)|what mood am i in|can you tell (?:how|what) i(?:'m| am) feeling|do i seem (?:\w+)|am i acting (?:\w+)|read my (?:mood|vibe)|how (?:am i|i am) acting)\b/;
+const STYLEQ=/\b(?:how do i (?:talk|text|type|write)|how i (?:talk|text|type)|what(?:'s| is) my (?:texting |talking )?style|do you know how i (?:talk|text)|describe how i (?:talk|text))\b/;
+const STOPN=/\b(?:stop|quit|don'?t keep|don'?t) (?:reading|commenting on|guessing|analy[sz]ing|mentioning|pointing out) (?:my )?(?:mood|vibe|feelings|energy|how i(?:'m| am) (?:acting|feeling))\b/;
+const STARTN=/\b(?:you can|go ahead and|start|keep) (?:read(?:ing)?|comment(?:ing)? on|notic(?:e|ing)|mention(?:ing)?) (?:my )?(?:mood|vibe|how i(?:'m| am) (?:acting|feeling))(?: again)?\b/;
+const STOPM=/\b(?:stop|quit|don'?t) (?:copying|mirroring|imitating|talking like|texting like) (?:me|how i talk)\b/;
+const MORE=/\b(?:talk|text) (?:more )?like me\b|\bmirror me\b|\bcopy how i talk\b|\bmatch how i talk\b/;
+const LESS=/\b(?:talk|text) like (?:yourself|yourselves|normal)\b|\btone (?:it|the slang) down\b/;
+const CORR=/\b(?:i'?m|im|i am) (?:not|n'?t) (?:mad|angry|upset|sad|down|tired|stressed|annoyed|hyped|pissed|frustrated|bothered)\b|\byou read (?:me|that|it) wrong\b|\bwrong read\b|^(?:nah,? )?i'?m (?:fine|good|okay|ok)(?: tho| though| actually| fr| bro)?[.!]*$|\bi was (?:just )?(?:joking|kidding)\b|\bjust messing (?:around|with you)\b/;
+function moodAnswer(ctx){
+ const cs=read(ctx);
+ if(cs.state==="neutral")return pick(["You seem pretty even right now. Normal messages, nothing big either way. How are you actually feeling?","Honestly? Steady. Nothing in how you’re typing jumps out. How are you feeling, though?"])+" (I only go by what you type.)";
+ return"From how you’re typing ("+cs.why.join(", ")+"), you seem "+LABEL[cs.state]+". Am I reading that right? (I only go by what you type.)"}
+function styleAnswer(){
+ if(S.n<MINN)return"I’m still learning how you talk. I’ve seen "+S.n+" of your messages so far. Give me a few more.";
+ const p=[],L=S.a.len||0;
+ p.push(L<6?"you keep it short (about "+Math.round(L)+" words)":L<16?"medium-length messages (about "+Math.round(L)+" words)":"you write long messages (about "+Math.round(L)+" words)");
+ if((S.a.lower||0)>=.7)p.push("mostly lowercase");
+ if((S.a.punct||1)<.3)p.push("you usually skip the period");
+ if((S.a.excl||0)>=.3)p.push("lots of !");
+ const lg=topLaugh();if(lg)p.push("you laugh with “"+lg+"”");
+ const g=topGreet();if(g)p.push("you open with “"+g+"”");
+ const sl=SL.map(x=>x[0]).filter(k=>uses(k)&&!["yes","yo","sup"].includes(k)).sort((a,b)=>rate(b)-rate(a)).slice(0,4);if(sl.length)p.push("you say "+sl.map(k=>"“"+k+"”").join(", ")+" a lot");
+ const e=Object.keys(S.emo).filter(k=>S.emo[k]>=3).sort((a,b)=>S.emo[b]-S.emo[a]).slice(0,3);if(e.length)p.push("go-to emojis: "+e.join(""));
+ if(lateShare()>=.25)p.push("you’re often up late");
+ return"Here’s how you talk, from "+S.n+" messages: "+p.join(", ")+". We adjust to that."+(S.o.on?"":" (Matching is off right now. Say “talk like me” to turn it on.)")}
+function pre(a,q){
+ if(typeof q!=="string")return null;const s=N(q);if(!s||s.length>200)return null;
+ const ctx=typeof tab!=="undefined"&&tab==="group"?"group":"dm:"+a.id;
+ if(STOPN.test(s)){S.o.notice=false;save();return"Got it. I’ll stop commenting on your mood. Say “you can read my mood again” anytime."}
+ if(STARTN.test(s)){S.o.notice=true;save();return"Okay. I’ll mention it when you seem hyped, frustrated or down. Gently, and not too often."}
+ if(STOPM.test(s)){S.o.on=false;save();return"Okay, I’ll stop matching how you talk."}
+ if(MORE.test(s)){S.o.on=true;S.o.level=2;save();return S.n<MINN?"Bet. I’ll pick up how you talk as we go.":"Bet. Talking more like you now."}
+ if(LESS.test(s)){S.o.level=1;save();return"Okay, I’ll tone it down and sound more like myself."}
+ if(MOODQ.test(s))return moodAnswer(ctx);
+ if(STYLEQ.test(s))return styleAnswer();
+ const ln=S.last&&S.last[ctx];
+ if(CORR.test(s)&&ln&&Date.now()-ln.t<30*MIN){
+  S.corr[ln.state]=Math.min(3,(S.corr[ln.state]||0)+1);S.hold[ctx]=Date.now()+3*HOUR;
+  const c=S.cx[ctx];if(c)c.l=c.l.map(x=>Object.assign({},x,{st:"neutral",sc:0}));delete S.last[ctx];save();
+  return pick(["My bad, I read that wrong. Thanks for telling me.","Got it, I misread you. I’ll back off."])}
+ return null}
+/* ---------------- hooks ---------------- */
+const _pq=post;post=function(w,t,pr){try{if(pr==="low"&&w!=="u"&&NEG.has(read("group").state))return}catch(e){}return _pq.call(this,w,t,pr)};
+const CALMRX=["I’m here.","Yeah. We’ve got you.","Take your time.","Listening."];
+try{Object.keys(RX).forEach(id=>{const d=Object.getOwnPropertyDescriptor(RX,id);if(!d||!d.configurable)return;const g=d.get?()=>d.get.call(RX):()=>d.value;Object.defineProperty(RX,id,{configurable:true,enumerable:true,get(){try{if(NEG.has(read("group").state))return pick(CALMRX)}catch(e){}return g()}})})}catch(e){}
+const _rem=remember;remember=function(t,a){try{observe(t,a)}catch(e){}return _rem.apply(this,arguments)};
+const _r=reply;
+reply=function(a,q){
+ let p=null;try{p=pre(a,q)}catch(e){}if(p)return p;
+ const r=_r.call(this,a,q);
+ if(r&&typeof r.then==="function")return r.then(x=>{try{return adapt(a,q,x)}catch(e){return x}});
+ try{return adapt(a,q,r)}catch(e){return r}};
+if(window.DICTIONARY&&DICTIONARY.deliver){const _d=DICTIONARY.deliver;DICTIONARY.deliver=function(a,t){
+ try{if(a&&typeof t==="string"&&!/happy (?:belated )?birthday/i.test(t)){const ctx=typeof tab!=="undefined"&&tab==="group"?"group":"dm:"+a.id;if(careOn()||NEG.has(read(ctx).state))t=soften(t)}}catch(e){}
+ return _d.call(this,a,t)}}
+/* ---------------- settings ---------------- */
+const hx=x=>String(x).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+act.adOn=()=>{S.o.on=!S.o.on;save();draw()};
+act.adStrong=()=>{S.o.level=S.o.level>=2?1:2;save();draw()};
+act.adNotice=()=>{S.o.notice=!S.o.notice;save();draw()};
+act.adReset=()=>{if(S.resetAsk){const o=S.o;S=fresh();S.o=o;S.msg="Reset. They’ll learn how you talk from scratch.";save();draw();return}S.resetAsk=true;S.msg="Tap “Reset what they learned” again to confirm.";save();draw()};
+const _vc=V.ctl;V.ctl=function(){
+ const g=read("group");let dm=null,dmid=null;for(const k in S.cx){if(k.startsWith("dm:")){const r=read(k);if(r.state!=="neutral"&&(!dm||r.last>dm.last)){dm=r;dmid=k.slice(3)}}}
+ const nm2=id=>{try{return A.find(x=>x.id===id).n}catch(e){return id}};
+ const now=[g.state!=="neutral"?"group: "+LABEL[g.state]+" ("+g.why.join(", ")+")":"",dm?nm2(dmid)+"’s chat: "+LABEL[dm.state]+" ("+dm.why.join(", ")+")":""].filter(Boolean).join(" · ")||"nothing stands out right now";
+ return _vc.call(V)+`<h3>Adapt to me</h3><div class="box"><p class="st">All 12 learn how you text and adjust: message length, your laugh, your greeting, slang you use a lot, your emojis. They also read how you seem from what you type (caps, !!, “ugh”, short replies, emojis) and react: hyped back when you’re hyped, calmer and shorter when you’re frustrated, tired or down. Only numbers are kept, never your messages. A private chat’s read stays with that assistant. They can be wrong. Tell them “you read me wrong” and they back off.</p><p class="st"><b>Learned from:</b> ${S.n} messages${S.n<MINN?" (matching starts at "+MINN+")":""}</p><p class="st">${hx(styleAnswer().replace(/^Here’s how you talk, from \d+ messages: /,"").replace(/ We adjust to that\..*$/,""))}</p><p class="st"><b>Right now:</b> ${hx(now)}</p><p class="st">${hx(S.msg||"")}</p><button data-a="adOn">${S.o.on?"Matching how I talk: on":"Matching how I talk: off"}</button> <button data-a="adStrong">${S.o.level>=2?"Talk like me: strong":"Talk like me: light"}</button> <button data-a="adNotice">${S.o.notice?"Mention how I seem: on":"Mention how I seem: off"}</button> <button data-a="adReset">Reset what they learned</button></div>`};
+window.ADAPT={S:()=>S,read,observe,scoreMsg,adapt,styleAnswer,moodAnswer,save};
+}catch(e){try{console.error("adapt layer",e)}catch(x){}}})();
+</script>
+<script>
+/* JV layer: JARVIS-style mode for all 12 (original lines, inspired by the AI assistant in Iron Man; not affiliated).
+   Real abilities: briefings, reminders in plain English, timers, diagnostics, focus and quiet-until-morning modes,
+   offers to set reminders, a composed voice (calm, precise, dry wit, optional "sir"), British voices when the phone has them.
+   Rule-based and honest: reminders and timers go off while the app is open; anything missed is delivered when it opens.
+   Sits outside ADAPT and inside the memory, profile, Fallen and care layers. */
+(function(){try{
+const KEY="jv",SEC=1000,MIN=60000,HOUR=3600000,DAY=86400000;
+let S=ld(KEY,null);if(!S||typeof S!=="object")S={};
+if(!S.mode)S.mode="full";if(!("sir" in S))S.sir=true;if(!("brit" in S))S.brit=true;
+S.rem=Array.isArray(S.rem)?S.rem:[];S.focus=+S.focus||0;S.offer=S.offer||{};S.pend=S.pend||{};S.lastOffer=S.lastOffer||{};
+const save=()=>{try{S.rem=S.rem.filter(r=>!r.done||Date.now()-r.at<2*DAY).slice(-60);sv(KEY,S)}catch(e){}};
+const pick=a=>a[Math.random()*a.length|0];
+const cap=t=>t?t.charAt(0).toUpperCase()+t.slice(1):t;
+const N=s=>String(s).toLowerCase().replace(/[’‘]/g,"'").replace(/\s+/g," ").trim();
+const WD=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"],WDS=WD.map(x=>x.toLowerCase());
+const MON=["January","February","March","April","May","June","July","August","September","October","November","December"],MS=["jan","feb","mar","apr","may","jun","jul","aug","sep","oct","nov","dec"];
+const nameU=()=>{try{return nameOf()||""}catch(e){return""}};
+const addr=()=>S.sir?"sir":(nameU()||"");
+const careOn=()=>{try{return !!(window.CARE&&CARE.quiet())}catch(e){return false}};
+const focusOn=()=>Date.now()<S.focus;
+const mid=t=>{const d=new Date(t);return new Date(d.getFullYear(),d.getMonth(),d.getDate()).getTime()};
+const fmtTime=t=>new Date(t).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"});
+function fmtWhen(at){const d=new Date(at),dd=Math.round((mid(at)-mid(Date.now()))/DAY),t=fmtTime(at);
+ if(at>Date.now()&&at-Date.now()<HOUR){const s=Math.round((at-Date.now())/SEC);if(s<90)return"in "+s+" seconds";const m=Math.round(s/60);return"in "+m+" minutes ("+t+")"}
+ if(dd===0)return"today at "+t;if(dd===1)return"tomorrow at "+t;if(dd>1&&dd<7)return"on "+WD[d.getDay()]+" at "+t;return"on "+MON[d.getMonth()]+" "+d.getDate()+" at "+t}
+function durAdj(ms){return durTxt(ms).replace(/^(\d+) (second|minute|hour)s?\b/,"$1-$2").replace(/ (\d+) (minute)s?$/," $1-$2")}
+function durTxt(ms){const s=Math.round(ms/SEC);if(s<60)return s+" second"+(s===1?"":"s");const m=Math.round(s/60);if(m<60)return m+" minute"+(m===1?"":"s");const h=Math.floor(m/60),r=m%60;return h+" hour"+(h===1?"":"s")+(r?" "+r+" minute"+(r===1?"":"s"):"")}
+/* ---------------- understanding times ---------------- */
+const NUMW={a:1,an:1,one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,eleven:11,twelve:12,fifteen:15,twenty:20,thirty:30,forty:40,fifty:50,"a couple":2,"a couple of":2,"a few":3,"couple":2,"few":3};
+const NUMRE="(\\d+(?:\\.\\d+)?|a couple(?: of)?|a few|half an?|an|a|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|thirty|forty|fifty)";
+const UNITRE="(seconds?|secs?|minutes?|mins?|hours?|hrs?|days?)";
+function num(x){if(/^half/.test(x))return .5;if(!isNaN(+x))return +x;return NUMW[x]||NUMW[x.replace(/ of$/,"")]||1}
+const unitMs=u=>/^s/.test(u)?SEC:/^m/.test(u)?MIN:/^h/.test(u)?HOUR:DAY;
+function parseWhen(s0){
+ let s=" "+s0+" ",rest=s0,m,at=null,day=null,h=null,mi=0,ap=null,part=null;
+ const cut=re=>{rest=rest.replace(re," ").replace(/\s+/g," ").trim()};
+ m=s.match(new RegExp("\\bin (?:about |like |around )?"+NUMRE+"(?: "+UNITRE+")?\\b"));
+ if(m&&(m[2]||!isNaN(+m[1])||/^half/.test(m[1]))){const n=num(m[1]),u=m[2]||(/^half/.test(m[1])?"hour":"minutes");cut(new RegExp("\\bin (?:about |like |around )?"+m[1].replace(/ /g,"\\s")+"(?: "+(m[2]||"")+")?\\b"));return{at:Date.now()+n*unitMs(u),rest,rel:true}}
+ if(/\b(?:tomorrow|tmrw|tmr)\b/.test(s)){day=mid(Date.now())+DAY;cut(/\b(?:tomorrow|tmrw|tmr)\b/)}
+ else if(/\btonight\b/.test(s)){day=mid(Date.now());part="night";cut(/\btonight\b/)}
+ else if(/\btoday\b/.test(s)){day=mid(Date.now());cut(/\btoday\b/)}
+ if(!day&&(m=s.match(/\b(?:on |this |next )?(sunday|monday|tuesday|wednesday|thursday|friday|saturday)\b/))){const t=WDS.indexOf(m[1]);let d=(t-new Date().getDay()+7)%7;if(d===0||/next /.test(m[0]))d+=d===0?7:0;day=mid(Date.now())+d*DAY;cut(new RegExp("\\b(?:on |this |next )?"+m[1]+"\\b"))}
+ if(!day&&(m=s.match(/\b(?:on )?(jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\.? (\d{1,2})(?:st|nd|rd|th)?\b/))){const mo=MS.indexOf(m[1].slice(0,3)),dn=+m[2];if(mo>=0&&dn>=1&&dn<=31){const y=new Date().getFullYear();let d=new Date(y,mo,dn).getTime();if(d<mid(Date.now()))d=new Date(y+1,mo,dn).getTime();day=d;cut(new RegExp("\\b(?:on )?"+m[1]+"[a-z]*\\.? "+m[2]+"(?:st|nd|rd|th)?\\b"))}}
+ if((m=s.match(/\b(?:in the |this )?(morning|afternoon|evening)\b/))){part=m[1];cut(/\b(?:in the |this )?(?:morning|afternoon|evening)\b/)}
+ if(/\b(?:at )?noon\b/.test(s)){h=12;cut(/\b(?:at )?noon\b/)}
+ else if(/\b(?:at )?midnight\b/.test(s)){h=0;cut(/\b(?:at )?midnight\b/);if(!day)day=mid(Date.now())+DAY}
+ else if((m=s.match(/\b(?:at |by |around )?(\d{1,2})(?::(\d{2}))? ?(am|pm|a\.m\.|p\.m\.)(?=\W|$)/))||(m=s.match(/\b(?:at |by |around )(\d{1,2})(?::(\d{2}))?()(?=\W|$)/))||(m=s.match(/\b()(\d{1,2}):(\d{2})()(?=\W|$)/))){
+  if(m.length===5&&m[1]===""){h=+m[2];mi=+m[3]}else{h=+m[1];mi=m[2]?+m[2]:0;ap=m[3]?m[3].replace(/\./g,""):null}
+  cut(new RegExp(m[0].trim().replace(/[.*+?^${}()|[\]\\]/g,"\\$&")))}
+ if(h===null&&!day&&!part)return null;
+ if(h!==null&&(h>23||mi>59))return null;
+ if(ap==="pm"&&h<12)h+=12;if(ap==="am"&&h===12)h=0;
+ if(h!==null&&!ap&&h>=1&&h<=6&&part!=="morning")h+=12;
+ if(h===null){h=part==="afternoon"?14:part==="evening"?18:part==="night"?20:9;mi=0;ap="x"}
+ else if(!ap&&h<12&&(part==="afternoon"||part==="evening"||part==="night"))h+=12;
+ if(day!==null){at=day+h*HOUR+mi*MIN;if(at<=Date.now()&&!ap&&h<12)at+=12*HOUR}
+ else{const base=mid(Date.now());const c=[base+h*HOUR+mi*MIN];if(!ap&&h<12)c.push(base+(h+12)*HOUR+mi*MIN);c.push(base+DAY+h*HOUR+mi*MIN);at=c.find(x=>x>Date.now())}
+ if(at<=Date.now())at+=DAY;
+ return{at,rest}}
+function parseDur(s){let tot=0,m;const re=new RegExp(NUMRE+" ?"+UNITRE+"\\b","g");while((m=re.exec(s))){tot+=num(m[1])*unitMs(m[2])}
+ if(!tot&&(m=s.match(/\b(\d+)\s?(s|m|h)\b/)))tot=+m[1]*({s:SEC,m:MIN,h:HOUR})[m[2]];return tot}
+const you=t=>(" "+t+" ").replace(/\bmyself\b/g,"yourself").replace(/\bmy\b/g,"your").replace(/\bi'?m\b/g,"you’re").replace(/\bi\b/g,"you").replace(/\bme\b/g,"you").replace(/\bmine\b/g,"yours").trim();
+const cleanTask=t=>you(t.replace(/^(?:to|about|that|of)\s+/,"").replace(/\s+(?:to|at|on|by)$/,"").replace(/[.!?]+$/,"").trim());
+/* ---------------- reminders and timers ---------------- */
+const uidj=()=>Math.random().toString(36).slice(2,9);
+function deliverDM(a,t){const b=br[a.id];b.hist.push({r:"a",t});b.hist=b.hist.slice(-60);sv("b:"+a.id,b);
+ const viewing=typeof tab!=="undefined"&&tab==="chat"&&cur===a.id&&document.visibilityState!=="hidden";
+ if(viewing){try{draw()}catch(e){}}else{window.__dm=window.__dm||{};window.__dm[a.id]=(window.__dm[a.id]||0)+1;try{sv("dm",window.__dm)}catch(e){}try{if(tab==="panels")draw()}catch(e){}}}
+async function alertOut(title,body){
+ try{navigator.vibrate&&navigator.vibrate([220,120,220])}catch(e){}
+ if(document.visibilityState!=="hidden"){try{beep()}catch(e){}return}
+ try{if(!("Notification" in window)||Notification.permission!=="granted")return;
+  const r=navigator.serviceWorker&&await navigator.serviceWorker.ready;if(r&&r.showNotification){await r.showNotification(title,{body:String(body).slice(0,140),tag:"lt-jv",icon:"icon-192.png"});return}
+  new Notification(title,{body:String(body).slice(0,140)})}catch(e){}}
+function fire(r,late){
+ if(r.done)return;r.done=true;save();
+ const a=A.find(x=>x.id===r.by)||A[0];let t;
+ if(r.kind==="timer")t=late?"Your "+durAdj(r.dur)+" timer finished at "+fmtTime(r.at)+", while the app was closed.":"Time’s up"+(S.sir?", sir":"")+". That’s your "+durAdj(r.dur)+" timer.";
+ else t=late?"While the app was closed, you had a reminder at "+fmtTime(r.at)+": "+r.task+".":(S.sir?"Sir, it’s ":"It’s ")+fmtTime(Date.now())+". You asked me to remind you: "+r.task+".";
+ if(r.ctx==="group"){try{post(a.id,t,"normal")}catch(e){}}else deliverDM(a,t);
+ alertOut(a.n+(r.kind==="timer"?": timer":": reminder"),t)}
+const timers={};
+function schedule(r){if(r.done)return;const d=r.at-Date.now();if(d>2147483000)return;clearTimeout(timers[r.id]);timers[r.id]=setTimeout(()=>fire(r,false),Math.max(0,d))}
+function check(){const T=Date.now();S.rem.forEach(r=>{if(!r.done&&r.at<=T)fire(r,T-r.at>90*SEC)})}
+function addRem(kind,task,at,a,ctx,dur){const r={id:uidj(),kind,task,at,dur:dur||0,by:a.id,ctx,set:Date.now(),done:false};S.rem.push(r);save();schedule(r);return r}
+const pending=()=>S.rem.filter(r=>!r.done).sort((x,y)=>x.at-y.at);
+const cav=()=>{if(S.cav)return"";S.cav=true;save();return" (Reminders and timers go off while the app is open. If it’s closed then, you’ll get them when you open it.)"};
+/* ---------------- briefing and diagnostics ---------------- */
+function greetWord(){const h=new Date().getHours();return h<5?"Still up":h<12?"Good morning":h<17?"Good afternoon":"Good evening"}
+const agoTxt=t=>{if(!t)return"never";const d=Date.now()-t;if(d<HOUR)return Math.max(1,Math.round(d/MIN))+" minutes ago";if(d<DAY)return Math.round(d/HOUR)+" hours ago";return Math.round(d/DAY)+" days ago"};
+const jget=k=>{try{return JSON.parse(localStorage.getItem(k))||{}}catch(e){return{}}};
+function backups(){const oc=jget("lsor:cfg"),gh=jget("lsgh:cfg");return{snap:oc.lastSnap||0,gh:gh.lastOk||0,ghSet:!!gh.repo}}
+function briefing(a){
+ const L=[],d=new Date(),ad=addr();
+ L.push(greetWord()+(ad?", "+ad:"")+". It’s "+fmtTime(Date.now())+" on "+WD[d.getDay()]+", "+MON[d.getMonth()]+" "+d.getDate()+".");
+ try{const bi=window.MEMO&&MEMO.info();if(bi){if(bi.today)L.push("• It’s your birthday today. Happy birthday"+(ad?", "+ad:"")+".");else if(bi.days<=30)L.push("• Your birthday is "+(bi.days===1?"tomorrow":"in "+bi.days+" days, on "+bi.wd)+".")}}catch(e){}
+ const p=pending(),rs=p.filter(r=>r.kind==="rem"),ts=p.filter(r=>r.kind==="timer");
+ L.push(rs.length?"• "+rs.length+" reminder"+(rs.length>1?"s":"")+" set. Next: "+rs[0].task+", "+fmtWhen(rs[0].at)+".":"• No reminders set.");
+ if(ts.length)L.push("• Timer running: "+durTxt(ts[0].at-Date.now())+" left.");
+ try{const dm=window.__dm||{},who=Object.keys(dm).filter(k=>dm[k]>0&&k!==a.id).map(k=>(A.find(x=>x.id===k)||{n:k}).n);if(who.length)L.push("• Unread messages from "+who.slice(0,4).join(", ")+(who.length>4?" and others":"")+".")}catch(e){}
+ try{const g=grp.filter(m=>m.w!=="u"&&Date.now()-m.ts<12*HOUR).length;if(g)L.push("• The group has posted "+g+" message"+(g===1?"":"s")+" in the last 12 hours.")}catch(e){}
+ if(focusOn())L.push("• Focus mode is on until "+fmtTime(S.focus)+".");
+ const b=backups(),old=!b.snap||Date.now()-b.snap>7*DAY;
+ L.push("• Systems running offline on this phone. Last local snapshot "+agoTxt(b.snap)+(b.ghSet?", last GitHub backup "+agoTxt(b.gh):"")+"."+(old?" It might be time for a backup: Settings → Backup.":""));
+ L.push(pick(["What’s first?","Standing by.","Anything you need?"]));
+ return L.join("\n")}
+let errN=0;addEventListener("error",()=>{errN++});
+function diagnostics(){
+ const L=["Diagnostics complete."];let warn=[];
+ L.push("• Engine: rule-based, running on this phone. No cloud AI.");
+ L.push("• Assistants: "+A.length+" of 12 responding.");
+ let bytes=0,items=0;try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith("ls6:")){bytes+=(localStorage.getItem(k)||"").length;items++}}}catch(e){}
+ L.push("• Memory: "+(bytes/1048576).toFixed(2)+" MB in "+items+" saved items.");
+ try{const n=sh.filter(r=>r.status==="approved").length;L.push("• Knowledge library: "+n.toLocaleString()+" entries.")}catch(e){}
+ try{const f=window.FKC&&FKC.S().entries.length,pp=window.P12&&P12.S().entries.length;if(f||pp)L.push("• Legend’s private files: "+(pp?pp+" profile notes":"no profile")+", "+(f?f+" Fallen archive entries":"no Fallen archive")+".")}catch(e){}
+ const sw=!!(navigator.serviceWorker&&navigator.serviceWorker.controller);L.push("• Offline app: "+(sw?"cached for offline use.":"not cached yet. Reload once while online."));if(!sw)warn.push("offline cache");
+ L.push("• Network: "+(navigator.onLine?"online (used only for the clock check and your GitHub backup).":"offline. Everything still works."));
+ try{const M=window.MEMO&&MEMO.M();L.push("• Clock: "+(M&&M.offTs?"checked online "+agoTxt(M.offTs)+".":"using the phone’s clock."))}catch(e){}
+ const b=backups();L.push("• Backups: local snapshot "+agoTxt(b.snap)+"; GitHub "+(b.ghSet?"last "+agoTxt(b.gh):"not set up")+".");if(!b.snap||Date.now()-b.snap>7*DAY)warn.push("backup");
+ L.push("• Notifications: "+(("Notification" in window)&&Notification.permission==="granted"?"allowed.":"off."));
+ const p=pending();L.push("• Reminders: "+p.filter(r=>r.kind==="rem").length+" set, "+p.filter(r=>r.kind==="timer").length+" timers running.");
+ L.push("• Errors since the app opened: "+errN+".");if(errN)warn.push("errors");
+ L.push(warn.length?"Needs attention: "+warn.join(", ")+".":"All systems normal"+(S.sir?", sir.":"."));
+ return L.join("\n")}
+/* ---------------- the composed voice ---------------- */
+const EMO_G=/\p{Extended_Pictographic}/gu;
+function formal(x){
+ x=x.replace(EMO_G,"").replace(/️/g,"");
+ x=x.replace(/^(?:lol|lmf?ao|haha+|hehe+|ha)[,.!]*\s+/i,"").replace(/\s*\b(?:lol|lmf?ao|haha+|hehe+)\b[.!]?/gi,"");
+ x=x.replace(/^(?:yo+|sup|heyy+|hiii+|hiya)\b[,!.]?/i,"Hello,");
+ [[/\bgonna\b/g,"going to"],[/\bwanna\b/g,"want to"],[/\bkinda\b/g,"kind of"],[/\bgotta\b/g,"have to"],[/\bya\b/g,"you"],[/\bNah\b/g,"No"],[/\bnah\b/g,"no"],[/\bYeah\b/g,"Yes"],[/\byeah\b/g,"yes"],[/\bYep\b/g,"Yes"],[/\byep\b/g,"yes"],[/\bNope\b/g,"No"],[/\bnope\b/g,"no"],[/\bain'?t\b/g,"isn’t"],[/\by'?all\b/gi,"everyone"],[/\bfr\b/g,"truly"],[/\b(?:ngl|tbh)\b/gi,"honestly"],[/\bidk\b/gi,"I don’t know"],[/\bAight\b/g,"Alright"],[/^Bet\.?(?=\s|$)/,"Understood."]].forEach(([re,v])=>x=x.replace(re,v));
+ x=x.replace(/,\s*(?:bro|dude|fam|homie)\b/gi,S.sir?", sir":"").replace(/\b(?:bro|dude|fam|homie)\b/gi,S.sir?"sir":"friend");
+ x=x.replace(/!+/g,".").replace(/\?\./g,"?").replace(/\.{2,}/g,".").replace(/\s{2,}/g," ").replace(/\s+([.,?])/g,"$1").replace(/^[,.\s]+/,"").trim();
+ if(S.sir&&!/\bsir\b/i.test(x)&&Math.random()<.35)x=x.replace(/^([^.?\n]{2,80}?)([.?])/,(m,a,p)=>/[,:]$/.test(a)?m:a+", sir"+p);
+ return cap(x)}
+const SVC={legend:"Goals and strategy are ready when you are.",nova:"The science desk is open.",titan:"Code and beats are on standby.",aurora:"I’m here if anything’s on your mind.",vex:"The music room is warmed up.",oracle:"Ask me anything about people and history.",elite:"Money questions are welcome.",pepper:"The electronics bench is powered up.",midnight:"The retro archive is online.",luna:"Wrestling results are on file.",simba:"The game library is loaded.",panther:"All quiet on my watch. Cats accounted for."};
+/* ---------------- commands ---------------- */
+const VOC=/^(?:hey |yo |ok(?:ay)? )?(?:jarvis(?! (?:mode|style)\b)|legend|nova|titan|aurora|vex|oracle|sterling|volt|relic|blaze|glitch|panther)[,:]?\s+/;
+const C={
+ brief:/^(?:(?:give me |gimme |can i get |let'?s (?:get|have) |i want |i need )?(?:a |my |the |your )?(?:status report|sitrep|briefing|daily briefing|morning briefing|evening briefing|nightly briefing|rundown|run down)|brief me|status report|(?:status )?update me|what(?:'s| is) on (?:my|the) (?:schedule|agenda|plate)(?: today| tomorrow| tonight)?)(?:\s+(?:please|pls|now|again|real quick|for (?:today|tomorrow|tonight)|today|tonight|sir|jarvis|legend|nova|titan|aurora|vex|oracle|sterling|volt|relic|blaze|glitch|panther|everyone|guys))*$/,
+ diag:/^(?:run (?:a |the |your |some )?(?:diagnostics?|system check|systems check)|diagnostics?|systems? check|system status|check (?:your|the) systems|how are (?:your|the) systems)(?:\s+(?:please|pls|now|again|real quick|for (?:today|tomorrow|tonight)|today|tonight|sir|jarvis|legend|nova|titan|aurora|vex|oracle|sterling|volt|relic|blaze|glitch|panther|everyone|guys))*$/,
+ remList:/^(?:(?:what are|show|list|read|check|tell me)(?: me)? (?:my |the |all )?(?:reminders|timers)|my reminders|any reminders|do i have (?:any )?reminders)\b/,
+ remCancel:/^(?:cancel|delete|remove|clear|stop)\b.*\breminders?\b/,
+ rem:/^(?:remind me(?! of\b)|set (?:a |an )?reminder)\b/,
+ timerQ:/^(?:how (?:long|much time)(?: is)? left|how much time is left|time left|timer status|how'?s (?:the|my) timer)\b/,
+ timerCancel:/^(?:cancel|stop|delete|kill|end) (?:the |my |that )?timers?\b/,
+ timer:/^(?:(?:set|start)(?: me)? (?:a |an )?(?:[\w-]+ ){0,2}timer\b|timer (?:for )?(?:\d|a |an |one|two|three|five|ten|fifteen|twenty|thirty|half)|(?:\d+|a|an|one|two|three|five|ten|fifteen|twenty|thirty)[ -]?(?:sec|second|min|minute|hour)s? timer\b|set (?:an |a )?alarm for\b)/,
+ focusOff:/^(?:stand down|end (?:focus|quiet|night)(?: mode)?|exit (?:focus|quiet)(?: mode)?|stop (?:focus|quiet|night) mode|(?:focus|quiet|night) mode off|i'?m done focusing|resume messages|you (?:all |guys )?can talk again)\b/,
+ night:/^(?:quiet until (?:the )?morning|hold (?:my |all |everyone'?s )?messages until (?:the )?morning|night mode(?: on)?)\b/,
+ focus:/^(?:(?:turn on |start |enable )?(?:focus mode|do not disturb|dnd|quiet mode)|hold (?:my |all |everyone'?s )?messages|don'?t disturb me)\b/,
+ modeOff:/^(?:jarvis mode off|turn off jarvis(?: mode)?|disable jarvis(?: mode)?|stop (?:acting|talking) like jarvis|normal mode|go back to normal|be yourselves)\b/,
+ modeOn:/^(?:(?:turn on |activate |enable |start )?jarvis mode(?: on)?|act like jarvis|be like jarvis|talk like jarvis|jarvis style(?: on)?)\b/,
+ sirOff:/\b(?:don'?t|stop|quit) call(?:ing)? me sir\b|\bcall me (?:chris|by my name)\b/,
+ sirOn:/\bcall me sir\b/,
+ areJ:/\b(?:are you|is this|you'?re) (?:jarvis|j\.a\.r\.v\.i\.s)\b/,
+ whoJ:/^(?:who|what)(?:'s| is| was) (?:jarvis|j\.a\.r\.v\.i\.s)\b|^tell me about jarvis\b/};
+const POLITE=/^(?:(?:can|could|would|will) you (?:please )?|please |pls |i want (?:you|y'?all|you all|all of you) to |i need you to |go ahead and |hey |ok |okay )+/;
+const clean0=raw=>N(raw).replace(VOC,"").replace(POLITE,"").replace(/[?!.]+$/,"").trim();
+const JTXT="J.A.R.V.I.S. is Tony Stark’s AI assistant in Marvel’s Iron Man comics and films, voiced by Paul Bettany in the movies. It runs Stark’s home and suits, does research and analysis, keeps his schedule, warns him about danger, and talks with calm, polite, dry humor. In the films its code later becomes part of the character Vision.";
+function command(a,raw,group){
+ const s=clean0(raw);const ctx=group?"group":"dm:"+a.id,ad=addr();
+ if(C.modeOff.test(s)){S.mode="assist";save();return"Understood. Back to my usual self. Briefings, reminders and timers still work."}
+ if(C.modeOn.test(s)){S.mode="full";save();return"JARVIS-style mode is on. Calm, precise, at your service"+(ad?", "+ad:"")+". Try “status report”, “remind me…”, “set a timer…” or “run diagnostics”."}
+ if(C.sirOff.test(s)){S.sir=false;save();return"Of course"+(nameU()?", "+nameU():"")+". No more “sir”."}
+ if(C.sirOn.test(s)){S.sir=true;save();return"As you wish, sir."}
+ if(C.whoJ.test(s))return JTXT;
+ if(C.areJ.test(s))return"No, I’m "+a.n+". I’m running in JARVIS-style mode: same calm, fewer suits.";
+ if(C.focusOff.test(s)){const was=focusOn();S.focus=0;save();return was?"Standing down. Messages and group chatter are back on.":"Focus mode wasn’t on, but noted."}
+ if(C.night.test(s)){const d=new Date();let t=new Date(d.getFullYear(),d.getMonth(),d.getDate(),8).getTime();if(t<=Date.now())t+=DAY;S.focus=t;save();return"Done. Everyone stays quiet until "+fmtTime(t)+(mid(t)!==mid(Date.now())?" tomorrow":"")+". Reminders and timers still go off."+(ad?" Rest well, "+ad+".":" Rest well.")}
+ if(C.focus.test(s)&&!/\b(?:off|end|stop|exit)\b/.test(s)){const d=parseDur(s)||HOUR;S.focus=Date.now()+Math.min(d,12*HOUR);save();return"Focus mode on for "+durTxt(Math.min(d,12*HOUR))+". No pings or group chatter until "+fmtTime(S.focus)+". Reminders and timers still go off. Say “stand down” to end it early."}
+ if(C.brief.test(s))return briefing(a);
+ if(C.diag.test(s))return diagnostics();
+ if(C.remList.test(s)){const p=pending();if(!p.length)return"No reminders or timers set"+(ad?", "+ad:"")+".";return"Here’s what’s set:\n"+p.map((r,i)=>"• "+(i+1)+". "+(r.kind==="timer"?durAdj(r.dur)+" timer, done "+fmtWhen(r.at):r.task+", "+fmtWhen(r.at))).join("\n")+"\nSay “cancel reminder 1” to remove one."}
+ if(C.remCancel.test(s)){const p=pending().filter(r=>r.kind==="rem");if(!p.length)return"There are no reminders to cancel.";
+  if(/\ball\b|\bevery/.test(s)){p.forEach(r=>{r.done=true;clearTimeout(timers[r.id])});save();return"All "+p.length+" reminders cancelled."}
+  let m=s.match(/\b(\d+)\b/),t=null;if(m)t=p[+m[1]-1];
+  if(!t){const w=s.replace(/\b(?:cancel|delete|remove|clear|stop|the|my|reminder|reminders|about|to|for|please)\b/g," ").trim().split(/\s+/).filter(x=>x.length>2);t=p.find(r=>w.some(x=>r.task.toLowerCase().includes(x)))}
+  if(!t&&p.length===1)t=p[0];
+  if(!t)return"Which one? Say “what are my reminders” to see the list.";
+  t.done=true;clearTimeout(timers[t.id]);save();return"Cancelled: "+t.task+"."}
+ if(C.timerCancel.test(s)){const p=pending().filter(r=>r.kind==="timer");if(!p.length)return"No timers running.";p.forEach(r=>{r.done=true;clearTimeout(timers[r.id])});save();return"Timer cancelled."}
+ if(C.timerQ.test(s)){const p=pending().filter(r=>r.kind==="timer");if(!p.length)return"No timers running.";return durTxt(p[0].at-Date.now())+" left on your "+durAdj(p[0].dur)+" timer."}
+ if(C.timer.test(s)){const d=parseDur(s);if(!d)return"How long should the timer be? Try “set a timer for 10 minutes”.";if(d>24*HOUR)return"Timers can run up to 24 hours. For longer, say “remind me…”.";
+  const r=addRem("timer","",Date.now()+d,a,group?"group":"dm",d);return"Timer set for "+durTxt(d)+". I’ll tell you "+(d<90*SEC?"in "+durTxt(d):"at "+fmtTime(r.at))+"."+cav()}
+ if(C.rem.test(s)){
+  const body=s.replace(C.rem,"").replace(/^(?:for|to|about|that)\s+/,"").trim();
+  const w=parseWhen(body);const task=cleanTask(w?w.rest:body);
+  if(!task){S.pend[ctx]={task:"",at:w?w.at:0,ts:Date.now()};save();return"What should I remind you about?"}
+  if(!w){S.pend[ctx]={task,at:0,ts:Date.now()};save();return"When should I remind you to "+task+"? For example “at 7pm”, “in 20 minutes” or “tomorrow morning”."}
+  if(w.at-Date.now()>366*DAY)return"That’s more than a year away. Pick something sooner.";
+  addRem("rem",task,w.at,a,group?"group":"dm");return"Done. I’ll remind you to "+task+" "+fmtWhen(w.at)+"."+cav()}
+ return null}
+const ALL=Object.keys(C);
+const isCmd=raw=>{const s=clean0(raw);return ALL.some(k=>C[k].test(s))};
+/* ---------------- follow-ups and offers (private chats) ---------------- */
+const YES=/^(?:yes|yeah|yep|yup|sure|please|do it|bet|ok(?:ay)?|go ahead|set it|yes please|remind me|absolutely|definitely)\b/;
+const NO=/^(?:no|nah|nope|no thanks|i'?m good|it'?s fine|don'?t)\b/;
+const PLAN=/^(?:i (?:have|got) to|i need to|i gotta|i have (?:a|an|my)|i got (?:a|an|my)|i'?m supposed to|don'?t let me forget(?: to)?|i should|gotta|i must|i'?ve got (?:a|an|to))\b/;
+function followUp(a,raw){
+ const s=N(raw),ctx="dm:"+a.id,T=Date.now();
+ const p=S.pend[ctx];
+ if(p&&T-p.ts<10*MIN){
+  if(NO.test(s)){delete S.pend[ctx];save();return"Understood. No reminder."}
+  if(!p.task){const w=parseWhen(s);const task=cleanTask(w?w.rest:s);if(!task)return null;delete S.pend[ctx];if(w){addRem("rem",task,w.at,a,"dm");save();return"Done. I’ll remind you to "+task+" "+fmtWhen(w.at)+"."+cav()}S.pend[ctx]={task,at:0,ts:T};save();return"When should I remind you to "+task+"?"}
+  const w=parseWhen(s);if(w){delete S.pend[ctx];addRem("rem",p.task,w.at,a,"dm");return"Done. I’ll remind you to "+p.task+" "+fmtWhen(w.at)+"."+cav()}
+  if(!/\b(?:\d|tomorrow|tonight|today|morning|afternoon|evening|noon|midnight|minutes?|hours?|monday|tuesday|wednesday|thursday|friday|saturday|sunday|jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)/.test(s)){delete S.pend[ctx];save();return null}
+  if(p.tries){delete S.pend[ctx];save();return null}p.tries=1;save();return"I didn’t catch a time. Try “at 7pm”, “in 20 minutes” or “tomorrow morning”."}
+ const o=S.offer[ctx];
+ if(o&&T-o.ts<10*MIN){delete S.offer[ctx];save();
+  if(YES.test(s)){addRem("rem",o.task,o.at,a,"dm");return"Done. I’ll remind you "+fmtWhen(o.at)+": "+o.task+"."+cav()}
+  if(NO.test(s))return"Understood.";}
+ return null}
+function offerFor(a,raw){
+ const s=N(raw);if(!PLAN.test(s)||s.length>160)return"";
+ const ctx="dm:"+a.id;if(S.lastOffer[ctx]&&Date.now()-S.lastOffer[ctx]<2*MIN)return"";
+ const w=parseWhen(s);if(!w||w.rel&&w.at-Date.now()<2*MIN||w.at-Date.now()>60*DAY)return"";
+ const task=cleanTask(w.rest.replace(PLAN,"").trim()).replace(/^(?:a|an)\s+/,"").trim();if(!task||task.split(" ").length>10)return"";
+ const tk=/^(?:have|got)\b/.test(s.replace(/^i /,""))&&!/\bto\b/.test(s.split(" ").slice(0,3).join(" "))?"your "+task.replace(/^your /,""):task;
+ S.offer[ctx]={task:tk,at:w.at,ts:Date.now()};S.lastOffer[ctx]=Date.now();save();
+ return" Want me to remind you "+fmtWhen(w.at)+"?"}
+/* ---------------- hooks ---------------- */
+function jvPre(a,q){
+ if(!a||typeof q!=="string")return null;const raw=q.trim();if(!raw||raw.length>300)return null;
+ try{if(typeof CR!=="undefined"&&CR.test(raw.replace(/[’‘]/g,"'")))return null}catch(e){}
+ const group=typeof tab!=="undefined"&&tab==="group";
+ if(isCmd(raw)){const o=command(a,raw,group);if(o)return o}
+ if(!group){const f=followUp(a,raw);if(f)return f}
+ if(S.mode==="full"&&!careOn()){const s=N(raw);if(/^(?:hi+|hey+|hello|yo+|sup|wass?up|what'?s up|good (?:morning|afternoon|evening)|morning|evening)(?: (?:there|everyone|guys|y'?all|bro|man|legend|nova|titan|aurora|vex|oracle|sterling|volt|relic|blaze|glitch|panther|jarvis))?[.!]*$/.test(s)){const ad=addr();return greetWord()+(ad?", "+ad:"")+". "+(SVC[a.id]||"")+" What can I do for you?"}}
+ return null}
+function post2(a,q,r){
+ if(typeof r!=="string"||!r||typeof q!=="string")return r;
+ const group=typeof tab!=="undefined"&&tab==="group";let out=r;
+ if(S.mode==="full"&&!careOn()&&r.length<=320&&!/\n/.test(r))out=formal(r);
+ if(!group&&!careOn()){
+  const s=N(q);
+  if(/\b(?:good ?night|gn|going to (?:bed|sleep)|heading to bed|bed time|bedtime)\b/.test(s)&&S.night!==new Date().toDateString()&&!focusOn()){S.night=new Date().toDateString();save();out+=" Want me to hold everyone’s messages until morning? Say “quiet until morning.”"}
+  else out+=offerFor(a,q)}
+ return out}
+const _r=reply;
+reply=function(a,q){
+ let o=null;try{o=jvPre(a,q)}catch(e){}
+ if(typeof o==="string"&&o)return o;
+ const r=_r.call(this,a,q);
+ if(r&&typeof r.then==="function")return r.then(x=>{try{return post2(a,q,x)}catch(e){return x}});
+ try{return post2(a,q,r)}catch(e){return r}};
+/* group: one assistant handles a command (the one you name, or Legend) */
+const _g=gsendOff;
+gsendOff=function(t,skip){
+ try{if(typeof t==="string"&&isCmd(t)&&!(typeof CR!=="undefined"&&CR.test(t.replace(/[’‘]/g,"'")))){
+  const named=A.find(x=>new RegExp("(^|[^a-z])"+x.n+"(?![a-z])","i").test(t));const a=named||A.find(x=>x.id==="legend")||A[0];
+  const ans=command(a,t,true);if(ans){if(!skip)post("u",t);setTimeout(()=>{try{post(a.id,ans,"normal")}catch(e){}},900);return}}}catch(e){}
+ return _g.apply(this,arguments)};
+if(window.DICTIONARY&&DICTIONARY.deliver){const _d=DICTIONARY.deliver;DICTIONARY.deliver=function(a,t){try{if(S.mode==="full"&&typeof t==="string"&&!careOn()&&!/happy (?:belated )?birthday/i.test(t)&&t.length<=320&&!/\n/.test(t))t=formal(t)}catch(e){}return _d.call(this,a,t)}}
+const _pp=post;post=function(w,t,pr){try{if(pr==="low"&&w!=="u"&&focusOn())return}catch(e){}return _pp.call(this,w,t,pr)};
+const _tk=tick;tick=function(){if(focusOn())return;return _tk.apply(this,arguments)};try{setAuto()}catch(e){}
+document.addEventListener("DOMContentLoaded",()=>{try{if(window.EVERYDAY&&EVERYDAY.ping){const _p=EVERYDAY.ping;EVERYDAY.ping=function(){if(focusOn())return false;return _p.apply(this,arguments)}}}catch(e){}});
+if(typeof mkUtt==="function"){const _mk=mkUtt;mkUtt=function(t,a){const u=_mk(t,a);try{if(S.mode==="full"&&S.brit&&window.speechSynthesis){const g=vgen(a||A[0]);const vs=speechSynthesis.getVoices().filter(v=>/^en[-_]GB/i.test(v.lang));const fem=/female|woman|serena|kate|hazel|susan|libby|sonia|mia|martha|fiona/i,mal=/\bmale\b|daniel|arthur|george|oliver|ryan|thomas|harry|malcolm/i;const p=vs.find(v=>(g==="f"?fem:mal).test(v.name));if(p){u.voice=p;u.lang=p.lang}}}catch(e){}return u}}
+/* knowledge: what JARVIS is, in the shared library */
+try{if(!sh.some(r=>/^JARVIS\b/.test(r.title||""))){sh.push({id:uid(),lib:"tech",title:"JARVIS (Iron Man’s AI)",text:JTXT,source:"Built-in notes (Nov 2026)",by:"titan",status:"approved",ver:1,hist:[{v:1,text:JTXT,ts:Date.now()}],ts:Date.now(),conflict:null});sv("shared",sh)}}catch(e){}
+/* start: deliver anything missed, schedule the rest */
+S.rem.forEach(r=>{if(!r.done&&r.at>Date.now())schedule(r)});
+setTimeout(check,1500);setInterval(check,15*SEC);
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")setTimeout(check,800)});
+/* ---------------- settings ---------------- */
+const hx=x=>String(x).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+act.jvMode=()=>{S.mode=S.mode==="full"?"assist":"full";save();draw()};
+act.jvSir=()=>{S.sir=!S.sir;save();draw()};
+act.jvBrit=()=>{S.brit=!S.brit;save();draw()};
+act.jvFocusEnd=()=>{S.focus=0;save();draw()};
+act.jvCancel=id=>{const r=S.rem.find(x=>x.id===id);if(r){r.done=true;clearTimeout(timers[id]);save()}draw()};
+const _vc=V.ctl;V.ctl=function(){
+ const p=pending();
+ return _vc.call(V)+`<h3>JARVIS-style mode</h3><div class="box"><p class="st">All 12 can give briefings (“status report”), set reminders (“remind me to call my sister at 7pm”), run timers (“set a timer for 10 minutes”), check the app (“run diagnostics”) and hold messages (“focus mode for 30 minutes”, “quiet until morning”). In JARVIS-style mode they also talk calm and precise, with dry wit. Original lines inspired by the AI in Iron Man; not affiliated with Marvel. Reminders and timers go off while the app is open; missed ones show up when you open it. Turn on notifications in Memory &amp; reach-out for alerts in the background.</p><p class="st"><b>Mode:</b> ${S.mode==="full"?"JARVIS-style voice on":"usual personalities (abilities still on)"}${focusOn()?" · <b>Focus on</b> until "+hx(fmtTime(S.focus)):""}</p>${p.length?`<p class="st"><b>Set:</b></p>`+p.map(r=>`<p class="st">${hx(r.kind==="timer"?durAdj(r.dur)+" timer":r.task)} · ${hx(fmtWhen(r.at))} <button data-a="jvCancel" data-i="${hx(r.id)}">Cancel</button></p>`).join(""):`<p class="st">No reminders or timers set.</p>`}<button data-a="jvMode">${S.mode==="full"?"JARVIS-style voice: on":"JARVIS-style voice: off"}</button> <button data-a="jvSir">${S.sir?"Call me sir: on":"Call me sir: off"}</button> <button data-a="jvBrit">${S.brit?"British voices (when spoken): on":"British voices (when spoken): off"}</button>${focusOn()?` <button data-a="jvFocusEnd">End focus mode</button>`:""}</div>`};
+window.JV={S:()=>S,parseWhen,parseDur,command,check,briefing,diagnostics,formal,fire,isCmd,save};
+}catch(e){try{console.error("jv layer",e)}catch(x){}}})();
 </script>
 <script>
 /* MEMO layer. (1) remembers what is said in the group chat (long log, survives the 100-message group window),
