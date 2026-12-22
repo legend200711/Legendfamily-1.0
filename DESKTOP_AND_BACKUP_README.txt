@@ -10,7 +10,7 @@ RUN ON A COMPUTER (needs Python, python.org)
 WHAT IS AND ISN'T OFFLINE
   Works offline after first load: all 12 assistants, the 360K-word dictionary and
   language pack (cached on first visit), your memories and knowledge.
-  Needs internet: replies written by Claude, if you connect it (worker/README.txt).
+  Needs internet: replies from an AI service, if you connect one (Settings > Assistant).
   Without it the assistants use their built-in rule-based answers. Settings > "Offline readiness" shows what is really stored.
 
 GITHUB-ONLY BACKUP (Settings > Backup & vault)

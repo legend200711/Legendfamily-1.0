@@ -8,13 +8,15 @@ const MAX_CHARS = 60000;
 
 const obj = (properties) => ({ type: "object", properties, required: Object.keys(properties), additionalProperties: false });
 const str = { type: "string" };
+const lookup = { type: "array", items: obj({ source: str, query: str }) };
 const SCHEMAS = {
   chat: obj({
     reply: str,
     facts: { type: "array", items: str },
     taught: { anyOf: [obj({ title: str, text: str }), { type: "null" }] },
+    lookup,
   }),
-  group: obj({ messages: { type: "array", items: obj({ who: str, text: str }) } }),
+  group: obj({ messages: { type: "array", items: obj({ who: str, text: str }) }, lookup }),
 };
 
 // Any site may call this, because the passcode (not the web address) is what protects it.

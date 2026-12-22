@@ -1,7 +1,8 @@
 THE LEGENDARY TWELVE - version 6: Phase 0/1 (real AI replies, optional)
 
-WITHOUT the worker, the app works exactly as before (offline answers).
-To turn on real AI replies, follow worker/README.txt. Nothing in index.html needs editing.
+WITHOUT an AI connection, the app works exactly as before (offline answers).
+To turn on real AI replies, open any assistant > Settings > Assistant > AI connection,
+pick a service (Claude, ChatGPT, Gemini, Groq, OpenRouter, Mistral or any other) and paste your key.
 
 To update GitHub Pages: upload index.html and sw.js (replace the old ones), commit, close and reopen the app.
 

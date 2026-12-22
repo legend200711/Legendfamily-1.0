@@ -1,6 +1,9 @@
-CONNECT CLAUDE TO THE LEGENDARY TWELVE
+OPTIONAL: A CLAUDE BRIDGE FOR THE LEGENDARY TWELVE
 
-The app can't hold an API key, because its code is public. This small "bridge" runs on
+You don't need this. The easy way is to paste a key into the app: any assistant > Settings >
+Assistant > AI connection. Use the bridge if you'd rather not keep an API key on your phone.
+
+This small "bridge" runs on
 Cloudflare, keeps the key secret, and passes messages between the app and Claude.
 All of this can be done in a phone browser.
 
@@ -26,8 +29,8 @@ All of this can be done in a phone browser.
 
 4. CONNECT THE APP
    Copy the worker's address (https://legendary-twelve.SOMETHING.workers.dev).
-   In the app: open any assistant > Settings > Assistant > Claude connection.
-   Paste the address, type your passcode, tap Connect.
+   In the app: open any assistant > Settings > Assistant > AI connection.
+   Choose "My Claude bridge", paste the address, type your passcode, tap Connect.
    Do this once on each device.
 
 GOOD TO KNOW
