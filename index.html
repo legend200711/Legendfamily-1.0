@@ -675,7 +675,7 @@ V.voice=()=>{const a=CA(),P=AIP[AIC.p],same=aiSame();return v0()+`<h3>AI connect
 <label class="st" for="aip">Service</label><select id="aip">${Object.keys(AIP).map(k=>`<option value="${k}"${k===AIC.p?" selected":""}>${AIP[k].n}</option>`).join("")}</select>
 ${P.url?"":`<label class="st" for="aiurl">Address</label><input id="aiurl" type="url" placeholder="${P.ask}" value="${esc(AIC.url)}">`}
 <label class="st" for="aipass">${AIC.p==="bridge"?"Passcode":"API key"}</label><input id="aipass" type="password" autocomplete="off" placeholder="${AIC.pass&&same?"Saved":AIC.p==="bridge"?"Your bridge passcode":"Paste your key"}" value="${esc(AIC.key)}">
-${AIC.p==="bridge"?"":`<label class="st" for="aimodel">Model</label><input id="aimodel" list="aimodels" autocomplete="off" placeholder="Leave empty to see the list" value="${esc(AIC.model)}"><datalist id="aimodels">${AIC.models.map(m=>`<option value="${esc(m)}">`).join("")}</datalist>${AIC.models.length?`<select id="aipick" aria-label="Pick a model"><option value="">Pick from ${AIC.models.length} models</option>${AIC.models.map(m=>`<option${m===AIC.model?" selected":""}>${esc(m)}</option>`).join("")}</select>`:""}`}
+${AIC.p==="gemini"?`<p class="st">Model: picked for you. When one reaches its limit, the next one takes over.${AIC.list.length?` ${AIC.list.filter(m=>(gemRest[m]||0)<=Date.now()).length} of ${AIC.list.length} ready.`:""}${gemNow?" Last used: "+esc(gemNow)+".":""}</p>`:AIC.p==="bridge"?"":`<label class="st" for="aimodel">Model</label><input id="aimodel" list="aimodels" autocomplete="off" placeholder="Leave empty to see the list" value="${esc(AIC.model)}"><datalist id="aimodels">${AIC.models.map(m=>`<option value="${esc(m)}">`).join("")}</datalist>${AIC.models.length?`<select id="aipick" aria-label="Pick a model"><option value="">Pick from ${AIC.models.length} models</option>${AIC.models.map(m=>`<option${m===AIC.model?" selected":""}>${esc(m)}</option>`).join("")}</select>`:""}`}
 <div class="row"><button data-a="aiSave">Connect</button>${SAMPLE||AIC.pass?'<button data-a="aiOff">Disconnect</button>':""}</div>
 <p class="st">${P.get?`Get a key at ${P.get}. `:""}Most services charge for use, so set a spending limit there. When connected, your chats, the facts under “What I know about you”, shared memories and matching library notes are sent to the service you pick. Legend’s private profile and Fallen center are not sent, and care mode, reminders and birthdays are still answered on this device. Your key is saved only in this browser and left out of backups. Don’t connect on a shared device.</p></div>
 <h3>Information sources</h3><div class="box"><p class="st">Add any web API that returns text or JSON, such as weather, news or sports. The assistants look things up in it when it helps. This works while an AI service is connected.</p>${AIC.src.some(x=>x.u===WXU)?"":`<div class="row"><button data-a="wxAdd">Add live weather</button></div><p class="st">Free, no key needed. Weather data by <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a>. The city is sent there.</p>`}${AIC.src.map((x,i)=>`<div><b>${esc(x.n)}</b> <span class="st">${x.u===WXU?"Live weather and 7-day forecast, by Open-Meteo.com":esc(x.d)}</span> <button class="sm" data-a="srcTest" data-i="${i}">Test</button> <button class="sm" data-a="srcDel" data-i="${i}">Remove</button></div>`).join("")}
@@ -705,9 +705,9 @@ const AIP={
  mistral:{n:"Mistral",url:"https://api.mistral.ai/v1",get:"console.mistral.ai"},
  other:{n:"Any other (OpenAI-style)",ask:"https://…/v1"},
  bridge:{n:"My Claude bridge (Cloudflare)",ask:"https://….workers.dev"}};
-const AIC={p:"claude",url:"",pass:"",at:"",model:AIP.claude.model,src:[],key:"",models:[],err:"",fails:0,msg:"",smsg:""};
-try{const c=JSON.parse(localStorage.getItem("lsai:cfg"));if(c){for(const k of["url","pass","at","model"])if(typeof c[k]==="string")AIC[k]=c[k];if(Object.hasOwn(AIP,c.p))AIC.p=c.p;if(Array.isArray(c.src))AIC.src=c.src}}catch(e){}
-const aiSaveCfg=()=>{try{localStorage.setItem("lsai:cfg",JSON.stringify({p:AIC.p,url:AIC.url,pass:AIC.pass,at:AIC.at,model:AIC.model,src:AIC.src}));return true}catch(e){return false}};
+const AIC={p:"claude",url:"",pass:"",at:"",model:AIP.claude.model,src:[],list:[],listAt:0,key:"",models:[],err:"",fails:0,msg:"",smsg:""};
+try{const c=JSON.parse(localStorage.getItem("lsai:cfg"));if(c){for(const k of["url","pass","at","model"])if(typeof c[k]==="string")AIC[k]=c[k];if(Object.hasOwn(AIP,c.p))AIC.p=c.p;if(Array.isArray(c.src))AIC.src=c.src;if(Array.isArray(c.list)){AIC.list=c.list;AIC.listAt=+c.listAt||0}}}catch(e){}
+const aiSaveCfg=()=>{try{localStorage.setItem("lsai:cfg",JSON.stringify({p:AIC.p,url:AIC.url,pass:AIC.pass,at:AIC.at,model:AIC.model,src:AIC.src,list:AIC.list,listAt:AIC.listAt}));return true}catch(e){return false}};
 const aiBase=()=>(AIP[AIC.p].url||AIC.url).replace(/\/+(?:chat\/completions\/?)?$/,"");
 const aiSame=()=>AIC.at===AIC.p+" "+aiBase(); /* a saved key is only ever sent to the address it was entered for */
 let aiLive="";const aiName=()=>AIP[aiLive]?aiLive==="bridge"?"Claude":aiLive==="other"?"your AI service":AIP[aiLive].n.replace(/ \(.*/,""):"the AI service";
@@ -716,15 +716,51 @@ const aiOK=()=>{AIC.err="";AIC.fails=0},aiErr=m=>Object.assign(new Error(m),{ai:
 const AISTR={type:"string"},aiObj=p=>({type:"object",properties:p,required:Object.keys(p),additionalProperties:false}),AILOOK={type:"array",items:aiObj({source:AISTR,query:AISTR})};
 const AISCH={chat:aiObj({reply:AISTR,facts:{type:"array",items:AISTR},taught:{anyOf:[aiObj({title:AISTR,text:AISTR}),{type:"null"}]},lookup:AILOOK}),group:aiObj({messages:{type:"array",items:aiObj({who:AISTR,text:AISTR})},lookup:AILOOK})};
 const AIEX={chat:'{"reply":"text","facts":[],"taught":null,"lookup":[]}',group:'{"messages":[{"who":"friend id","text":"message"}],"lookup":[]}'};
-async function aiHttp(path,body){
+async function aiHttp(path,body,ms){
  const cl=AIC.p==="claude",h=cl?{"x-api-key":AIC.pass,"anthropic-version":"2026-10-21","anthropic-dangerous-direct-browser-access":"true"}:{Authorization:"Bearer "+AIC.pass};
  if(cl&&body)h["anthropic-beta"]="server-side-fallback-2026-07-01";if(body)h["Content-Type"]="application/json";
- const r=await fetch(aiBase()+path,{method:body?"POST":"GET",headers:h,body:body?JSON.stringify(body):undefined,signal:AbortSignal.timeout(body?130000:20000)}),d=await r.json().catch(()=>null);
+ const r=await fetch(aiBase()+path,{method:body?"POST":"GET",headers:h,body:body?JSON.stringify(body):undefined,signal:AbortSignal.timeout(ms||(body?130000:20000))}),d=await r.json().catch(()=>null);
  if(r.ok&&d)return d;
- const x=Array.isArray(d)?d[0]:d,m=x&&(x.error&&x.error.message||typeof x.error==="string"&&x.error||x.message),e=aiErr(AIC.p==="bridge"&&m?m:r.status===401||r.status===403?"The key was rejected.":r.status===429?"Too many messages, or the account is out of credit.":r.status===404&&!m?"That address or model wasn’t found.":typeof m==="string"&&m?m.slice(0,200):"The service answered with error "+r.status+".");e.status=r.status;throw e}
+ const x=Array.isArray(d)?d[0]:d,m=x&&(x.error&&x.error.message||typeof x.error==="string"&&x.error||x.message),e=aiErr(AIC.p==="bridge"&&m?m:r.status===401||r.status===403?"The key was rejected.":r.status===429?"Too many messages, or the account is out of credit.":r.status===404&&!m?"That address or model wasn’t found.":typeof m==="string"&&m?m.slice(0,200):"The service answered with error "+r.status+".");e.status=r.status;e.raw=x?JSON.stringify(x):"";throw e}
 /* models that can't hold a text chat, so they are left out of the list */
 const AINOT=/embed|tts|whisper|speech|image|audio|realtime|transcri|moderation|dall-e|sora|veo|imagen|lyria|aqa|live|robotics|antigravity|deep-research|computer-use|guard/i;
-const aiPlain=new Set();
+const aiPlain=new Set(),aiNoSys=new Set();
+async function aiOpen(kind,system,user,model,ms){
+ const id=aiBase()+" "+model,sy=system+"\n\nReply with one JSON object only, shaped like "+AIEX[kind];
+ for(let i=0;;i++){
+  const b={model,messages:aiNoSys.has(id)?[{role:"user",content:sy+"\n\n----\n\n"+user}]:[{role:"system",content:sy},{role:"user",content:user}]};if(!aiPlain.has(id))b.response_format={type:"json_object"};
+  let d;try{d=await aiHttp("/chat/completions",b,ms)}catch(e){
+   if(i>1||e.status!==400&&e.status!==422||/api.?key/i.test(e.raw))throw e;
+   /* some models don't take separate instructions, and some don't have JSON mode */
+   if(!aiNoSys.has(id)&&/developer instruction|system (?:instruction|role|message)/i.test(e.raw)){aiNoSys.add(id);continue}
+   if(!aiPlain.has(id)){aiPlain.add(id);continue}
+   throw e}
+  const c=d.choices&&d.choices[0]&&d.choices[0].message&&d.choices[0].message.content,t=typeof c==="string"?c.replace(/<think>[\s\S]*?<\/think>/g,""):"";
+  if(!t.trim())throw aiErr("The service sent an empty answer.");
+  return aiRead(kind,t)}}
+/* Gemini picks its own model. Each model has its own limit, so when one is used up or unavailable it rests and the next one answers. */
+let gemRest={},gemNow="";try{gemRest=JSON.parse(localStorage.getItem("lsai:rest"))||{}}catch(e){}
+const gemSaveRest=()=>{try{localStorage.setItem("lsai:rest",JSON.stringify(gemRest))}catch(e){}};
+const gemRank=m=>{const v=+(m.match(/-(\d+(?:\.\d+)?)/)||[0,0])[1],k=/^gemma/.test(m)?4:/pro/.test(m)?3:/lite/.test(m)?2:1;return k*1000-(/latest/.test(m)?99:v)+(/preview|exp/.test(m)?.05:0)};
+async function gemList(){const d=await aiHttp("/models"),L=(d.data||[]).map(m=>String(m.id).replace(/^models\//,"")).filter(m=>/^gem(?:ini|ma)-/.test(m)&&!AINOT.test(m));
+ if(L.length){AIC.list=L.sort((a,b)=>gemRank(a)-gemRank(b));AIC.listAt=Date.now()}return L.length}
+/* daily limits start over at midnight Pacific time */
+const gemMidnight=()=>{const d=new Date(new Date().toLocaleString("en-US",{timeZone:"America/Los_Angeles"}));return 86400000-(d.getHours()*3600+d.getMinutes()*60+d.getSeconds())*1000+60000};
+function gemRestFor(e){const r=e.raw||"";
+ if(e.status===429){if(/per ?day|limit: ?0\b/i.test(r))return gemMidnight();const m=r.match(/retry(?:Delay"?: ?"| in )(\d+)/i);return Math.min(3600,Math.max(5,m?+m[1]+1:60))*1000}
+ return e.status===403||e.status===404?6*3600000:e.status===400?600000:120000}
+async function gemAuto(kind,system,user){
+ if(!AIC.list.length||Date.now()-AIC.listAt>86400000)try{if(await gemList())if(SAMPLE)aiSaveCfg()}catch(e){if(!AIC.list.length)throw e}
+ const t0=Date.now();let err=null,n=0;
+ for(const m of AIC.list){
+  if((gemRest[m]||0)>Date.now())continue;
+  if(n++>=12||Date.now()-t0>100000)break;
+  try{const o=await aiOpen(kind,system,user,m,45000);gemNow=m;delete gemRest[m];gemSaveRest();return o}
+  catch(e){if(e instanceof TypeError||/api.?key/i.test(e.raw||""))throw e;err=e;
+   if(e.status||e.name==="TimeoutError"){gemRest[m]=Date.now()+gemRestFor(e);gemSaveRest()}}}
+ const next=Math.min(...AIC.list.map(m=>gemRest[m]||0));
+ if(next>Date.now()&&(!err||err.status===429))throw aiErr("Every Gemini model has reached its limit for now. The next one is back around "+new Date(next).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"})+".");
+ throw err||aiErr("No Gemini model could answer just now.")}
 async function aiCall(kind,system,user){
  if(AIC.p==="bridge")return aiHttp("",{kind,system,user});
  let t="";
@@ -732,11 +768,9 @@ async function aiCall(kind,system,user){
   const d=await aiHttp("/messages?beta=true",{model:AIC.model,max_tokens:8000,system,messages:[{role:"user",content:user}],output_config:{effort:"low",format:{type:"json_schema",schema:AISCH[kind]}},fallbacks:"default"});
   if(d.stop_reason!=="end_turn")throw aiErr("Claude didn’t finish that answer ("+d.stop_reason+").");
   t=d.content.filter(b=>b.type==="text").map(b=>b.text).join("")}
- else{
-  const b={model:AIC.model,messages:[{role:"system",content:system+"\n\nReply with one JSON object only, shaped like "+AIEX[kind]},{role:"user",content:user}],response_format:{type:"json_object"}},id=aiBase()+" "+AIC.model;if(aiPlain.has(id))delete b.response_format;
-  let d;try{d=await aiHttp("/chat/completions",b)}catch(e){if(!b.response_format||e.status!==400&&e.status!==422)throw e;delete b.response_format;d=await aiHttp("/chat/completions",b);aiPlain.add(id)} /* some models don't support JSON mode */
-  const c=d.choices&&d.choices[0]&&d.choices[0].message&&d.choices[0].message.content;t=typeof c==="string"?c.replace(/<think>[\s\S]*?<\/think>/g,""):"";
-  if(!t.trim())throw aiErr("The service sent an empty answer.")}
+ else return AIC.p==="gemini"?gemAuto(kind,system,user):aiOpen(kind,system,user,AIC.model);
+ return aiRead(kind,t)}
+function aiRead(kind,t){
  const i=t.indexOf("{"),j=t.lastIndexOf("}");
  if(i<0&&kind==="chat")return{reply:t.trim(),facts:[],taught:null,lookup:[]};
  return JSON.parse(t.slice(i,j+1))}
@@ -780,7 +814,8 @@ act.aiSave=async()=>{const say=m=>{AIC.msg=m;draw()};let ok=!!AIP[AIC.p].url;
  if(/[^\x21-\x7e]/.test(key))return say("That key has a space or a character that doesn’t belong. Copy it again.");
  AIC.pass=key;AIC.at=AIC.p+" "+aiBase();SAMPLE=null;say("Testing…");
  try{
-  if(AIC.p!=="bridge"&&!AIC.model){const d=await aiHttp("/models");const L=(d.data||[]).map(m=>String(m.id).replace(/^models\//,"")).sort(),C=L.filter(m=>!AINOT.test(m)&&(AIC.p!=="gemini"||/^gemini/.test(m)));AIC.models=C.length?C:L;AIC.key="";const g=AIC.p==="gemini"&&(C.includes("gemini-flash-latest")?"gemini-flash-latest":C.filter(m=>/^gemini-[\d.]+-flash$/.test(m)).pop());if(g){AIC.model=g;return say("The key works. I picked "+g+", a good one for chat. Tap Connect.")}return say(AIC.models.length?"The key works. Pick a model, then tap Connect. The service’s website says which are best for chat.":"This service didn’t list its models. Type a model name.")}
+  if(AIC.p==="gemini"){gemRest={};gemSaveRest();AIC.list=[];if(!await gemList())throw aiErr("This key has no Gemini chat models.")}
+  else if(AIC.p!=="bridge"&&!AIC.model){const d=await aiHttp("/models");const L=(d.data||[]).map(m=>String(m.id).replace(/^models\//,"")).sort(),C=L.filter(m=>!AINOT.test(m));AIC.models=C.length?C:L;AIC.key="";return say(AIC.models.length?"The key works. Pick a model, then tap Connect. The service’s website says which are best for chat.":"This service didn’t list its models. Type a model name.")}
   const o=await aiCall("chat","You are testing a connection. Set reply to a short hello, facts and lookup to empty lists and taught to null.","Hello");if(!o||typeof o.reply!=="string")throw aiErr("That model didn’t answer in the right format. Try another.");
   br.legend.hist.forEach(m=>m.p=1);sv("b:legend",br.legend); /* may quote the private profile, so it is never sent */
   AIC.key="";aiLive=AIC.p;SAMPLE=LLM;aiOK();say(aiSaveCfg()?"":"Connected, but this browser won’t remember it.")
