@@ -89,7 +89,9 @@ input:focus,button:focus-visible,select:focus,textarea:focus{outline:2px solid v
 header,main,nav{position:relative;z-index:1}
 @keyframes spin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.sw,.sw2{animation:none}}
-#inst{position:fixed;right:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:5;border:1px solid var(--g);background:#042a22;color:var(--g);border-radius:999px;padding:12px 18px;font:700 14px system-ui,sans-serif;box-shadow:0 0 16px rgba(56,242,166,.35)}
+#inst,#upd{position:fixed;right:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:5;border:1px solid var(--g);background:#042a22;color:var(--g);border-radius:999px;padding:12px 18px;font:700 14px system-ui,sans-serif;box-shadow:0 0 16px rgba(56,242,166,.35)}
+#upd{bottom:auto;right:auto;left:50%;transform:translateX(-50%);top:calc(76px + env(safe-area-inset-top,0px));white-space:nowrap}
+#inst[hidden],#upd[hidden]{display:none}
 
 /* responsive: tablet, laptop/desktop, phone landscape, safe areas */
 main,header,nav{padding-left:max(14px,env(safe-area-inset-left));padding-right:max(14px,env(safe-area-inset-right))}
@@ -705,7 +707,7 @@ ${AIC.p==="gemini"?`<p class="st">Model: picked for you. When one reaches its li
 <h3>Information sources</h3><div class="box"><p class="st">Add any web API that returns text or JSON, such as weather, news or sports. The assistants look things up in it when it helps. This works while an AI service is connected.</p>${AIC.src.some(x=>x.u===WXU)?"":`<div class="row"><button data-a="wxAdd">Add live weather</button></div><p class="st">Free, no key needed. Weather data by <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a>. The city is sent there.</p>`}${AIC.src.map((x,i)=>`<div><b>${esc(x.n)}</b> <span class="st">${x.u===WXU?"Live weather and 7-day forecast, by Open-Meteo.com":esc(x.d)}</span> <button class="sm" data-a="srcTest" data-i="${i}">Test</button> <button class="sm" data-a="srcDel" data-i="${i}">Remove</button></div>`).join("")}
 <label class="st" for="srcn">Name</label><input id="srcn" maxlength="40" placeholder="Weather"><label class="st" for="srcd">When to use it, and what to search for</label><input id="srcd" maxlength="200" placeholder="Current weather. Search with a city name.">
 <label class="st" for="srcu">Address, with {q} where the search goes</label><input id="srcu" type="url" placeholder="https://api.example.com/search?q={q}"><label class="st" for="srch">Key header, only if the service needs one</label><input id="srch" type="password" autocomplete="off" placeholder="X-Api-Key: your key">
-<div class="row"><button data-a="srcAdd">Add source</button></div><p class="st" role="status">${esc(AIC.smsg)}</p><p class="st">Whatever an assistant looks up is sent to that source, and the answer is sent to your AI service.</p></div><h3>What I know about you</h3><div class="box">${prof.map(p=>`<div>${esc(p.t)} <button class="sm" data-a="pf" data-i="${p.id}">Forget</button></div>`).join("")||'<p class="st">Nothing yet. The assistants learn it from your chats, and you can remove anything.</p>'}</div>`};
+<div class="row"><button data-a="srcAdd">Add source</button></div><p class="st" role="status">${esc(AIC.smsg)}</p><p class="st">Whatever an assistant looks up is sent to that source, and the answer is sent to your AI service.</p></div><h3>App version</h3><div class="box"><p class="st">Version ${VER}. The app checks for a new one each time you open it.</p></div><h3>What I know about you</h3><div class="box">${prof.map(p=>`<div>${esc(p.t)} <button class="sm" data-a="pf" data-i="${p.id}">Forget</button></div>`).join("")||'<p class="st">Nothing yet. The assistants learn it from your chats, and you can remove anything.</p>'}</div>`};
 act.fb=i=>{const [k,x]=i.split("|"),b=br[cur],m=b.hist[+k];if(!m)return;m.f=x==="1"?"up":"down";b.fb=(b.fb||[]).concat({u:x==="1",t:m.t.slice(0,140)}).slice(-12);sv("b:"+cur,b);draw()};
 act.pf=i=>{prof=prof.filter(p=>p.id!==i);sv("prof",prof);draw()};
 act.dict=()=>{if(!DICT)return;if(dictOn)DICT.stop().catch(()=>{});else DICT.start().catch(()=>{})};
@@ -720,6 +722,7 @@ function wire(){if(!DICT)return;
  DICT.onState(({state})=>{dictOn=state==="listening";const b=document.querySelector('[data-a="dict"]');if(b)b.setAttribute("aria-pressed",String(dictOn))})}
 /* Online AI. Keys are typed in on this device and kept outside the "ls6:" keys, so they are never in the code or in backups.
    This page has no build step, so services are called with fetch. All but Claude and the bridge use the common OpenAI-style format. */
+const VER=49; /* raise together with VERSION in sw.js */
 const AIP={
  claude:{n:"Claude",url:"https://api.anthropic.com/v1",get:"platform.claude.com",model:"claude-opus-5-6"},
  openai:{n:"ChatGPT (OpenAI)",url:"https://api.openai.com/v1",get:"platform.openai.com"},
@@ -4553,8 +4556,16 @@ window.CARE={detect,reply:careReply,groupBusy:()=>S.ep.some(e=>e.grp&&e.active&&
 }catch(e){try{console.error("care layer",e)}catch(x){}}})();
 </script>
 <button id="inst" hidden>Install app</button>
+<button id="upd" hidden>Update ready. Tap to refresh</button>
 <script>
-if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").then(r=>r.update()).catch(()=>{}));
+if("serviceWorker" in navigator){
+ const W=navigator.serviceWorker,had=!!W.controller,ub=document.getElementById("upd");
+ ub.onclick=()=>location.reload();
+ W.addEventListener("controllerchange",()=>{if(had)ub.hidden=false});
+ addEventListener("load",()=>W.register("sw.js",{updateViaCache:"none"}).then(async r=>{const look=()=>r.update().catch(()=>{});look();
+  document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")look()});
+  (await W.ready).active.postMessage("fill")}).catch(()=>{}));
+}
 try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
 let dp=null;const ib=document.getElementById("inst");
 addEventListener("beforeinstallprompt",e=>{e.preventDefault();dp=e;ib.hidden=false});
