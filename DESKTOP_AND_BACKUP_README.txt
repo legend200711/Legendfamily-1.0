@@ -10,8 +10,8 @@ RUN ON A COMPUTER (needs Python, python.org)
 WHAT IS AND ISN'T OFFLINE
   Works offline after first load: all 12 assistants, the 360K-word dictionary and
   language pack (cached on first visit), your memories and knowledge.
-  Not included: any neural AI / speech model. The assistants are rule-based and don't
-  use one. Settings > "Offline readiness" shows what is really stored.
+  Needs internet: replies written by Claude, if you connect it (worker/README.txt).
+  Without it the assistants use their built-in rule-based answers. Settings > "Offline readiness" shows what is really stored.
 
 GITHUB-ONLY BACKUP (Settings > Backup & vault)
   1. On GitHub create a PRIVATE empty repository (e.g. legendary-twelve-backup).

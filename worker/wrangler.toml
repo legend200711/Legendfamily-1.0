@@ -1,0 +1,9 @@
+name = "legendary-twelve"
+main = "src/index.js"
+compatibility_date = "2026-10-01"
+
+# At most 20 messages a minute, so a leaked passcode can't run up a big bill quickly.
+[[ratelimits]]
+name = "LIMIT"
+namespace_id = "1212"
+simple = { limit = 20, period = 60 }

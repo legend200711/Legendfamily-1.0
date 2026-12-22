@@ -388,17 +388,30 @@ function post(w,t,pr){const m={w,t,ts:Date.now()};grp.push(m);grp=grp.slice(-100
  if(w!=="u"&&gs.speak&&tab==="group")sayQ(t,A.find(x=>x.id===w));
  if(w!=="u")ping(A.find(x=>x.id===w),t,pr)}
 async function gsend(t){remember(t,null);const q=t.replace(/[’‘]/g,"'");
- if(!SAMPLE||CR.test(q)||/^learn:/i.test(q)){gsendOff(t);return}
+ if(!SAMPLE||groupLocal(q)){gsendOff(t);return}
  post("u",t);
  const ms=A.filter(a=>new RegExp("(^|[^a-z])"+a.n+"(?![a-z])","i").test(q)).map(a=>a.id),
   know=[...new Set(A.map(a=>search(a.id,q)[0]).filter(Boolean).map(r=>r.t+": "+r.x))].slice(0,3).join("\n")||"none",
-  hist=grp.slice(-10,-1).map(m=>(m.w==="u"?"USER":nm(m.w).toUpperCase())+": "+m.t).join("\n")||"(start)",
+  hist=grp.slice(-21,-1).map(m=>(m.w==="u"?"USER":nm(m.w).toUpperCase())+": "+m.t).join("\n")||"(start)",
   roster=A.map(a=>a.id+" = "+a.n+", "+PERS[a.id]).join("\n");
- try{const o=await SAMPLE.json(`This is a group chat between the user and their 12 AI friends. They are close friends of the user, NOT therapists, doctors or psychiatrists.\nFRIENDS:\n${roster}\n\nRules: Choose 2 to 4 friends to reply${ms.length?" (the user mentioned: "+ms.join(", ")+", so those must reply)":""}. Each friend must sound clearly different, using their own personality and slang, and react to what the user said and sometimes to each other. Real friends texting: casual, warm, short (under 35 words each). If the user shares feelings, give emotional support: empathy first, relate, comfort, maybe one small idea or a joke if it fits. No clinical language, no diagnoses, no lists, no textbook definitions, no reciting facts unless asked. Never mention psychiatrists. Don\u2019t bring up being an AI unless asked; if someone sincerely asks, answer honestly. Use the background notes only quietly.\nBACKGROUND NOTES: ${know}\nWHAT THEY KNOW ABOUT THE USER: ${prof.map(p=>p.t).join("; ")||"nothing yet"}\nSHARED MEMORY: ${memNote()}\nCHAT SO FAR:\n${hist}\nUSER: ${t}\n\nReply with JSON only: {"messages":[{"who":"friend id","text":"message"}]}`,{cache:false,modelTier:"quick"});
+ try{const o=await SAMPLE.json("group",`This is a group chat between the user and their 12 AI friends. They are close friends of the user, NOT therapists, doctors or psychiatrists.
+FRIENDS:
+${roster}
+
+Choose 2 to 4 friends to reply${ms.length?" (the user mentioned: "+ms.join(", ")+", so those must reply)":""}, picking the ones whose personality or knowledge fits best. Each must sound clearly different, use their own personality and slang, and react to what the user said and sometimes to each other. In casual chat keep each message under 35 words. When the user asks a real question or wants help, the best-placed friend gives a correct, useful answer (up to about 150 words) and the others add something new instead of repeating it.
+${AIRULES}
+"who" is the friend id, "text" is the message.`,`${nowNote()}
+BACKGROUND NOTES (use quietly): ${know}
+WHAT THEY KNOW ABOUT THE USER: ${prof.map(p=>p.t).join("; ")||"nothing yet"}
+SHARED MEMORY: ${memNote()}
+CHAT SO FAR:
+${hist}
+
+USER: ${t}`);aiOK();
   const list=((o&&o.messages)||[]).filter(m=>A.some(a=>a.id===m.who)&&typeof m.text==="string").slice(0,4);
   if(!list.length)throw 0;
   list.forEach((m,i)=>setTimeout(()=>post(m.who,m.text),900*(i+1)))
- }catch(e){if(e&&e.code==="not_granted")SAMPLE=null;gsendOff(t,true)}}
+ }catch(e){aiBad(e);gsendOff(t,true)}}
 function gsendOff(t,skip){if(!skip)post("u",t);
  const q=t.replace(/[’‘]/g,"'"),crisis=CR.test(q),names=A.map(a=>a.n).join("|"),
   q2=q.replace(new RegExp("@?("+names+")(?![a-z])","gi"),"").trim()||q,
@@ -611,38 +624,56 @@ function listen(){if(DICT||!hf||!SR||talking)return;try{srec=new SR()}catch(e){r
  srec.onerror=e=>{if(e.error==="not-allowed"||e.error==="service-not-allowed"){hf=false;hmsg=" Microphone blocked here. Open this page in Chrome and allow the mic, or tap the mic on your keyboard to dictate.";draw()}};
  srec.onend=()=>{if(hf&&!talking)setTimeout(listen,300)};
  try{srec.start()}catch(e){}}
-function askOff(t){const a=CA(),b=br[a.id],rp=reply(a,t);b.hist.push({r:"u",t},{r:"a",t:rp});b.hist=b.hist.slice(-60);sv("b:"+a.id,b);tab="chat";draw();if(hf)say(rp,listen);else if(gs.speak)say(rp)}
+function askOff(t,given){const a=CA(),b=br[a.id],rp=given==null?reply(a,t):given;const pv=given!=null&&loPriv?{p:1}:{};b.hist.push({r:"u",t,...pv},{r:"a",t:rp,...pv});b.hist=b.hist.slice(-60);sv("b:"+a.id,b);tab="chat";draw();if(hf)say(rp,listen);else if(gs.speak)say(rp)}
 act.hf=()=>{if(hf){hf=false;try{srec&&srec.abort()}catch(e){}if(window.speechSynthesis)speechSynthesis.cancel();talking=false;hmsg=""}
  else if(!SR){hmsg=" Voice input isn\u2019t supported here. Try Chrome."}
  else{hf=true;hmsg=" Say a name, like \u201cHey Nova,\u201d to switch.";lock();say("Hands-free on. I\u2019m listening.",listen)}draw()};
 const PERS={legend:"calm leader, strategic, coordinates the team",nova:"curious and excited about science",titan:"practical engineer, concise and technical",aurora:"gentle, empathetic and emotionally intelligent",vex:"creative, energetic, music-obsessed",oracle:"wise and reflective with a historical view",elite:"the secret millionaire, quietly confident, strategic and patient",pepper:"the computer tech genius, quick, helpful and a little sassy",midnight:"the lone wolf, terse and results-focused",luna:"the jock, high-energy and motivating",simba:"the chaos maker, playful, mischievous and funny",panther:"friendly expert on cars and black cats"};
 let prof=ld("prof",[]),SAMPLE=null,DICT=null,busy=false,dictOn=false;
+const AIRULES=`Write plain text only: no Markdown, no asterisks, no headings. If you aren’t sure, say so. You can’t browse the web, see live news, send messages, set reminders or do anything outside this chat, so never claim you did. Don’t bring up being an AI unless asked, but if someone sincerely asks, be honest. If the user may be in danger, having a medical emergency or thinking about suicide, drop the jokes, take it seriously, and tell them plainly to contact their local emergency number (911 in the US) or, in the US, to call or text 988.`;
+const nowNote=()=>"TODAY: "+new Date().toLocaleString([],{weekday:"long",year:"numeric",month:"long",day:"numeric",hour:"numeric",minute:"2-digit"});
+/* Private, safety and command features always answer first, on this device. Anything they claim is never sent to Claude. */
+const SETPH=/^(?:learn:|call me |you can call me |forget |undo\b)|^(?:please )?(?:stop|don'?t|do not|no more|turn (?:on|off)|switch (?:on|off)|start|allow|you can|feel free to|go ahead and) .{0,30}\b(?:messag\w+|text(?:ing)?|ping\w*|dm\w*|notifications?|chats?|conversations?|threads|chatter|stories|story|grammar)\b.{0,20}$|^(?:message|chat|text) me (?:less|more)/;
+let loPriv=false;
+function localFirst(a,t){loPriv=false;const c=t.replace(/[’‘]/g,"'"),s=c.toLowerCase().trim();
+ if(CR.test(c))return reply(a,t);
+ for(const k of["CARE","FKC","P12","MEMO"]){const L=window[k];if(!L)continue;let o=null;try{o=L.reply(a,t)}catch(e){console.error(k,e)}if(typeof o==="string"&&o){loPriv=k==="P12"||k==="FKC";return o}}
+ for(const k of["JV","ADAPT"]){const L=window[k];if(!L)continue;let o=null;try{o=L.pre(a,t)}catch(e){console.error(k,e)}if(typeof o==="string"&&o)return o}
+ return SETPH.test(s)?reply(a,t):memAnswer(a,t)}
+function groupLocal(c){if(CR.test(c)||SETPH.test(c.toLowerCase().trim())||/\b(?:birthday|bday)\b/i.test(c))return true;
+ try{const C=window.CARE,d=C&&C.detect(C.norm(c));if(C&&((d&&d.c!=="taskhard")||C.groupBusy()||C.isPref(c)))return true;
+  if(window.JV&&JV.isCmd(c))return true;const L=A.find(a=>a.id==="legend");if(window.P12&&/\blegend\b/i.test(c)&&P12.reply(L,c))return true;if(window.FKC&&FKC.fref(c.toLowerCase()))return true}catch(e){console.error("group",e);return true}
+ return false}
 function sys(a){const fb=br[a.id].fb||[],good=fb.filter(x=>x.u).slice(-3).map(x=>x.t).join(" | ")||"none yet",bad=fb.filter(x=>!x.u).slice(-3).map(x=>x.t).join(" | ")||"none yet";
  return `You are ${a.n}, ${a.r}, one of twelve AI assistants in The Legendary Twelve. Each has its own personality, memory and knowledge. Your personality: ${PERS[a.id]}. Your signature line: ${a.q||"none"}. Your specialty: ${libn(a.l)}, but you can discuss anything.
-You are the user’s close friend, not a therapist, doctor or psychiatrist. Talk like a real friend texting: casual, warm, in your own personality and voice. When they share feelings, respond with empathy first, relate in your own style, and offer comfort or one small idea, not a lecture. Never use clinical language, diagnoses, lists or textbook definitions unless they ask what something means, and then explain it simply as a friend would. Keep replies under 60 words. Ask at most one gentle question. Use APPROVED KNOWLEDGE quietly to inform what you say; do not recite it or cite it unless asked. If unsure, say so. Only mention professional help briefly and kindly when things sound serious, never to brush them off. Never invent facts about the user; only use WHAT YOU KNOW ABOUT THE USER. Other assistants you can mention: ${A.filter(x=>x!==a).map(x=>x.n).join(", ")}.
+You are the user’s close friend, not a therapist, doctor or psychiatrist. Talk like a real friend texting: casual, warm, in your own personality and voice. When they share feelings, respond with empathy first, relate in your own style, and offer comfort or one small idea, not a lecture. Never use clinical language, diagnoses, lists or textbook definitions unless they ask what something means, and then explain it simply as a friend would. In casual chat keep replies under 60 words. When they ask a real question or want help with something, think it through and give a correct, complete, useful answer, up to about 250 words. Ask at most one question. Use APPROVED KNOWLEDGE quietly to inform what you say; do not recite it or cite it unless asked. Never invent facts about the user; only use WHAT YOU KNOW ABOUT THE USER. Other assistants you can mention: ${A.filter(x=>x!==a).map(x=>x.n).join(", ")}.
 ADAPT TO THE USER. Replies they liked: ${good}. Replies they disliked: ${bad}. Do more of what they liked.
 WHAT YOU KNOW ABOUT THE USER: ${prof.map(p=>p.t).join("; ")||"nothing yet"}. ${moodNote()}
+${AIRULES}
 SHARED MEMORY (all 12 friends share one brain): ${memNote()}
-Answer with JSON only, like {"reply":"text","facts":[],"taught":null}. facts: up to 2 lasting facts the user just told you about themselves or their preferences. taught: {"title":"...","text":"..."} only if the user explicitly taught you a reusable fact, otherwise null.`}
+reply: your message. facts: up to 2 lasting facts the user just told you about themselves or their preferences, otherwise empty. If they tell you their name, write it as "Their name is X". taught: a title and text only if the user explicitly taught you a reusable fact, otherwise null.`}
 async function ask(t){const a=CA(),b=br[a.id];if(busy)return;remember(t,a);
- if(!SAMPLE||CR.test(t.replace(/[’‘]/g,"'"))||/^learn:/i.test(t)){askOff(t);return}
+ if(!SAMPLE){askOff(t);return}
+ const lo=localFirst(a,t);if(lo!==null){askOff(t,lo);return}
  b.hist.push({r:"u",t});tab="chat";busy=true;draw();let rp=null;
  try{const ctx=search(a.id,t).map(r=>"- "+r.t+": "+r.x+" (Source: "+r.s+")").join("\n")||"none",
-  tr=b.hist.slice(-9,-1).map(m=>(m.r==="u"?"USER: ":a.n.toUpperCase()+": ")+m.t).join("\n")||"(start of chat)",
-  o=await SAMPLE.json(sys(a)+"\n\nAPPROVED KNOWLEDGE:\n"+ctx+"\n\nCONVERSATION SO FAR:\n"+tr+"\n\nUSER: "+t+"\n\nJSON:",{cache:false,modelTier:"quick"});
-  if(o&&typeof o.reply==="string"){rp=o.reply;
+  tr=b.hist.slice(-25,-1).filter(m=>!m.p).map(m=>(m.r==="u"?"USER: ":a.n.toUpperCase()+": ")+m.t).join("\n")||"(start of chat)",
+  o=await SAMPLE.json("chat",sys(a),nowNote()+"\n\nAPPROVED KNOWLEDGE:\n"+ctx+"\n\nCONVERSATION SO FAR:\n"+tr+"\n\nUSER: "+t);
+  if(o&&typeof o.reply==="string"&&o.reply.trim()){aiOK();rp=o.reply.trim();try{if(window.JV)rp+=JV.offer(a,t)}catch(e){}
    (o.facts||[]).slice(0,2).forEach(f=>{if(typeof f==="string"&&f.trim()&&!prof.some(p=>p.t.toLowerCase()===f.trim().toLowerCase()))prof.push({id:uid(),t:f.trim().slice(0,160),by:a.id,ts:Date.now(),k:"fact"})});
    prof=prof.slice(-40);sv("prof",prof);
    if(o.taught&&o.taught.title&&o.taught.text){learn(a.id,a.l,String(o.taught.title).slice(0,80),String(o.taught.text).slice(0,500),"Taught in chat by you");rp+="\n\n(Saved to my own knowledge. It joins shared knowledge once you approve it in Library.)"}}
- }catch(e){if(e&&e.code==="not_granted")SAMPLE=null}
- if(rp===null)rp=reply(a,t);
+ }catch(e){aiBad(e)}
+ if(rp===null){rp=reply(a,t);if(AIC.fails===1&&!CR.test(t))rp+="\n\n(I couldn’t reach Claude, so that’s my offline answer. "+AIC.err+")"}
  b.hist.push({r:"a",t:rp});b.hist=b.hist.slice(-60);sv("b:"+a.id,b);busy=false;draw();
  if(hf)say(rp,listen);else if(gs.speak)say(rp)}
 V.chat=()=>{const a=CA(),h=br[a.id].hist;
  const intro=h.length?"":`<div class="m a">${esc(a.n)} online. “${esc(a.q||"")}” Just talk to me. Tell me things and I’ll remember them. Ask me things and I’ll tell you what we know.</div>`;
  return `<div id="log">${intro}${h.map((m,i)=>m.r==="u"?`<div class="m u">${esc(m.t)}</div>`:`<div class="m a">${esc(m.t)}<div class="fbk"><button data-a="fb" data-i="${i}|1" aria-label="Helpful" aria-pressed="${m.f==="up"}">👍</button><button data-a="fb" data-i="${i}|0" aria-label="Not helpful" aria-pressed="${m.f==="down"}">👎</button></div></div>`).join("")}${busy?`<div class="m a">Thinking…</div>`:""}</div><div class="row"><input id="q" placeholder="Ask ${a.n}" aria-label="Message"><button data-a="spk" aria-pressed="${!!gs.speak}" aria-label="Speak replies">🔊</button><button data-a="send">Send</button></div>`};
 const v0=V.voice;
-V.voice=()=>{const a=CA();return v0()+`<h3>Real AI</h3><div class="box"><p class="st">${SAMPLE?"Replies come from a real AI, using this assistant’s personality, its approved knowledge, your chat and what it has learned about you.":"Real AI replies are unavailable here, so offline answers are used."}</p></div><h3>What I know about you</h3><div class="box">${prof.map(p=>`<div>${esc(p.t)} <button class="sm" data-a="pf" data-i="${p.id}">Forget</button></div>`).join("")||'<p class="st">Nothing yet. The assistants learn it from your chats, and you can remove anything.</p>'}</div>`};
+V.voice=()=>{const a=CA();return v0()+`<h3>Claude connection</h3><div class="box"><p class="st" role="status">${esc(AIC.msg||(SAMPLE?AIC.err?"Connected, but the last try failed: "+AIC.err:"Connected. All twelve answer with Claude.":"Not connected. All twelve use offline answers."))}</p>
+<div class="row"><input id="aiurl" type="url" placeholder="Bridge address (https://…workers.dev)" aria-label="Bridge address" value="${esc(AIC.url)}"></div><div class="row"><input id="aipass" type="password" autocomplete="off" placeholder="${AIC.pass?"Passcode saved":"Passcode"}" aria-label="Passcode"><button data-a="aiSave">Connect</button>${AIC.url?'<button data-a="aiOff">Disconnect</button>':""}</div>
+<p class="st">When connected, your chats, the facts under “What I know about you” and shared memories are sent to Claude (Anthropic) to write each reply. Legend’s private profile and Fallen center are not sent, and care mode, reminders and birthdays are still answered on this device. The passcode is left out of backups. Set-up steps: worker/README.txt.</p></div><h3>What I know about you</h3><div class="box">${prof.map(p=>`<div>${esc(p.t)} <button class="sm" data-a="pf" data-i="${p.id}">Forget</button></div>`).join("")||'<p class="st">Nothing yet. The assistants learn it from your chats, and you can remove anything.</p>'}</div>`};
 act.fb=i=>{const [k,x]=i.split("|"),b=br[cur],m=b.hist[+k];if(!m)return;m.f=x==="1"?"up":"down";b.fb=(b.fb||[]).concat({u:x==="1",t:m.t.slice(0,140)}).slice(-12);sv("b:"+cur,b);draw()};
 act.pf=i=>{prof=prof.filter(p=>p.id!==i);sv("prof",prof);draw()};
 act.dict=()=>{if(!DICT)return;if(dictOn)DICT.stop().catch(()=>{});else DICT.start().catch(()=>{})};
@@ -655,16 +686,26 @@ function wire(){if(!DICT)return;
   if(hf){if(talking)return;let t=text;const m=text.match(/^(?:hey\s+)?(\w+)[,.]?\s*(.*)$/i);if(m){const f=A.find(a=>a.n.toLowerCase()===m[1].toLowerCase());if(f){cur=f.id;t=m[2]}}if(t.trim())ask(t)}
   else{const q=document.getElementById("q");if(q)q.value=(q.value+" "+text).trim()}});
  DICT.onState(({state})=>{dictOn=state==="listening";const b=document.querySelector('[data-a="dict"]');if(b)b.setAttribute("aria-pressed",String(dictOn))})}
-const LLM_URL="";   // Phase 1: paste your Cloudflare Worker URL here (see worker/README.txt). Empty = offline mode.
-const LLM={json:async(prompt)=>{
-  const r=await fetch(LLM_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({prompt})});
-  if(r.status===503){const e=new Error("budget");e.code="budget";throw e}
-  if(!r.ok)throw new Error("llm "+r.status);
-  const d=await r.json();
-  const t=String(d.text||"").replace(/```json|```/g,"").trim();
-  return JSON.parse(t.slice(t.indexOf("{"),t.lastIndexOf("}")+1));
-}};
-(async()=>{try{if(LLM_URL){SAMPLE=LLM}}catch(e){}if(tab==="chat"||tab==="voice")draw()})();
+/* Claude bridge. The address and passcode are typed in on this device and kept outside the "ls6:" keys, so they are never in the code or in backups. */
+const AIC={url:"",pass:"",err:"",fails:0,msg:""};
+try{const c=JSON.parse(localStorage.getItem("lsai:cfg"))||{};AIC.url=c.url||"";AIC.pass=c.pass||""}catch(e){}
+const aiOK=()=>{AIC.err="";AIC.fails=0},aiBad=e=>{AIC.fails++;AIC.err=e&&e.ai?e.message:e&&e.name==="TimeoutError"?"It took too long to answer.":"Check your internet and the bridge address."};
+const LLM={json:async(kind,system,user)=>{
+  const r=await fetch(AIC.url,{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+AIC.pass},body:JSON.stringify({kind,system,user}),signal:AbortSignal.timeout(130000)});
+  const d=await r.json().catch(()=>null);
+  if(!r.ok||!d){const e=new Error(d&&d.error||"The bridge answered with error "+r.status+".");e.ai=true;throw e}
+  return d}};
+if(AIC.url&&AIC.pass)SAMPLE=LLM;
+act.aiSave=async()=>{const u=document.getElementById("aiurl").value.trim(),p=document.getElementById("aipass").value.trim()||AIC.pass;
+ AIC.url=u;let ok=false;try{ok=new URL(u).protocol==="https:"||/^http:\/\/localhost[:/]/.test(u)}catch(e){}
+ if(!ok||!p||/[^\x21-\x7e]/.test(p)){AIC.msg=!ok?"Enter the bridge address. It starts with https://":!p?"Enter the passcode you chose in Cloudflare.":"The passcode can only use letters, numbers and symbols, with no spaces.";draw();return}
+ AIC.pass=p;AIC.msg="Testing…";draw();
+ try{const o=await LLM.json("chat","You are testing a connection. Set reply to a short hello, facts to an empty list and taught to null.","Hello");if(!o||!o.reply)throw 0;
+  br.legend.hist.forEach(m=>m.p=1);sv("b:legend",br.legend); /* may quote the private profile, so it is never sent */
+  SAMPLE=LLM;aiOK();AIC.msg="";try{localStorage.setItem("lsai:cfg",JSON.stringify({url:u,pass:p}))}catch(e){AIC.msg="Connected, but this browser won’t remember it."}
+ }catch(e){aiBad(e);SAMPLE=null;AIC.msg="Not connected. "+AIC.err}
+ draw()};
+act.aiOff=()=>{AIC.url=AIC.pass=AIC.msg="";aiOK();SAMPLE=null;try{localStorage.removeItem("lsai:cfg")}catch(e){}draw()};
 act.vg=i=>{gv[cur]=i;sv("gv",gv);draw();say("Hi, I\u2019m "+CA().n+".")};
 draw();
 </script>
@@ -2304,7 +2345,7 @@ async function modelCheck(){
  const r=[];r.push(["Built-in assistant engine (rule-based)",true,"Runs entirely in this app."]);
  let dn=0,ln=0;try{if(window.caches){for(let i=1;i<=10;i++)if(await caches.match("dict_"+i+".json"))dn++;for(const f of["lang_freq","lang_ant","lang_pron_1","lang_pron_2"])if(await caches.match(f+".json"))ln++}}catch(e){}
  r.push(["Dictionary files saved offline",dn===10,dn+" of 10 (360K words)"]);r.push(["Language-pack files saved offline",ln===4,ln+" of 4"]);let tn=0;try{if(window.caches)for(let i=1;i<=16;i++)if(await caches.match("topics_"+i+".json"))tn++}catch(e){}r.push(["Topic encyclopedia saved offline (165K topics)",tn===16,tn+" of 16 files"]);
- r.push(["Neural language model (LLM)",false,"None installed. This app doesn’t use one."]);
+ r.push(["Claude (needs internet)",!!SAMPLE,SAMPLE?"Connected through your bridge.":"Not connected. Set it up under Assistant."]);
  let sp="not available",loc=0;try{if(window.speechSynthesis){const v=speechSynthesis.getVoices();loc=v.filter(x=>x.localService).length;sp=v.length+" voices, "+loc+" on-device"}}catch(e){}
  r.push(["Speech (browser voices)",loc>0,sp+(loc?"":" (voices may need internet)")]);
  r.push(["Speech recognition model",false,"None bundled."]);return r}
@@ -2995,7 +3036,7 @@ function adapt(a,q,r){
  return styleT(out,s,neg)}
 /* ---------------- questions and commands ---------------- */
 const MOODQ=/\b(?:how (?:am i|i'?m) (?:acting|coming across|seeming|sounding)|how do i (?:seem|sound|come across)(?: (?:today|tonight|right now))?|(?:what(?:'s| is)|how(?:'s| is)) my (?:mood|vibe|energy)|what mood am i in|can you tell (?:how|what) i(?:'m| am) feeling|do i seem (?:\w+)|am i acting (?:\w+)|read my (?:mood|vibe)|how (?:am i|i am) acting)\b/;
-const STYLEQ=/\b(?:how do i (?:talk|text|type|write)|how i (?:talk|text|type)|what(?:'s| is) my (?:texting |talking )?style|do you know how i (?:talk|text)|describe how i (?:talk|text))\b/;
+const STYLEQ=/\b(?:how do i (?:talk|text|type|write)(?= *(?:[?.!]|$))|how i (?:talk|text|type)|what(?:'s| is) my (?:texting |talking )?style|do you know how i (?:talk|text)|describe how i (?:talk|text))\b/;
 const STOPN=/\b(?:stop|quit|don'?t keep|don'?t) (?:reading|commenting on|guessing|analy[sz]ing|mentioning|pointing out) (?:my )?(?:mood|vibe|feelings|energy|how i(?:'m| am) (?:acting|feeling))\b/;
 const STARTN=/\b(?:you can|go ahead and|start|keep) (?:read(?:ing)?|comment(?:ing)? on|notic(?:e|ing)|mention(?:ing)?) (?:my )?(?:mood|vibe|how i(?:'m| am) (?:acting|feeling))(?: again)?\b/;
 const STOPM=/\b(?:stop|quit|don'?t) (?:copying|mirroring|imitating|talking like|texting like) (?:me|how i talk)\b/;
@@ -3060,7 +3101,7 @@ const _vc=V.ctl;V.ctl=function(){
  const nm2=id=>{try{return A.find(x=>x.id===id).n}catch(e){return id}};
  const now=[g.state!=="neutral"?"group: "+LABEL[g.state]+" ("+g.why.join(", ")+")":"",dm?nm2(dmid)+"’s chat: "+LABEL[dm.state]+" ("+dm.why.join(", ")+")":""].filter(Boolean).join(" · ")||"nothing stands out right now";
  return _vc.call(V)+`<h3>Adapt to me</h3><div class="box"><p class="st">All 12 learn how you text and adjust: message length, your laugh, your greeting, slang you use a lot, your emojis. They also read how you seem from what you type (caps, !!, “ugh”, short replies, emojis) and react: hyped back when you’re hyped, calmer and shorter when you’re frustrated, tired or down. Only numbers are kept, never your messages. A private chat’s read stays with that assistant. They can be wrong. Tell them “you read me wrong” and they back off.</p><p class="st"><b>Learned from:</b> ${S.n} messages${S.n<MINN?" (matching starts at "+MINN+")":""}</p><p class="st">${hx(styleAnswer().replace(/^Here’s how you talk, from \d+ messages: /,"").replace(/ We adjust to that\..*$/,""))}</p><p class="st"><b>Right now:</b> ${hx(now)}</p><p class="st">${hx(S.msg||"")}</p><button data-a="adOn">${S.o.on?"Matching how I talk: on":"Matching how I talk: off"}</button> <button data-a="adStrong">${S.o.level>=2?"Talk like me: strong":"Talk like me: light"}</button> <button data-a="adNotice">${S.o.notice?"Mention how I seem: on":"Mention how I seem: off"}</button> <button data-a="adReset">Reset what they learned</button></div>`};
-window.ADAPT={S:()=>S,read,observe,scoreMsg,adapt,styleAnswer,moodAnswer,save};
+window.ADAPT={S:()=>S,pre,read,observe,scoreMsg,adapt,styleAnswer,moodAnswer,save};
 }catch(e){try{console.error("adapt layer",e)}catch(x){}}})();
 </script>
 <script>
@@ -3337,7 +3378,7 @@ act.jvCancel=id=>{const r=S.rem.find(x=>x.id===id);if(r){r.done=true;clearTimeou
 const _vc=V.ctl;V.ctl=function(){
  const p=pending();
  return _vc.call(V)+`<h3>JARVIS-style mode</h3><div class="box"><p class="st">All 12 can give briefings (“status report”), set reminders (“remind me to call my sister at 7pm”), run timers (“set a timer for 10 minutes”), check the app (“run diagnostics”) and hold messages (“focus mode for 30 minutes”, “quiet until morning”). In JARVIS-style mode they also talk calm and precise, with dry wit. Original lines inspired by the AI in Iron Man; not affiliated with Marvel. Reminders and timers go off while the app is open; missed ones show up when you open it. Turn on notifications in Memory &amp; reach-out for alerts in the background.</p><p class="st"><b>Mode:</b> ${S.mode==="full"?"JARVIS-style voice on":"usual personalities (abilities still on)"}${focusOn()?" · <b>Focus on</b> until "+hx(fmtTime(S.focus)):""}</p>${p.length?`<p class="st"><b>Set:</b></p>`+p.map(r=>`<p class="st">${hx(r.kind==="timer"?durAdj(r.dur)+" timer":r.task)} · ${hx(fmtWhen(r.at))} <button data-a="jvCancel" data-i="${hx(r.id)}">Cancel</button></p>`).join(""):`<p class="st">No reminders or timers set.</p>`}<button data-a="jvMode">${S.mode==="full"?"JARVIS-style voice: on":"JARVIS-style voice: off"}</button> <button data-a="jvSir">${S.sir?"Call me sir: on":"Call me sir: off"}</button> <button data-a="jvBrit">${S.brit?"British voices (when spoken): on":"British voices (when spoken): off"}</button>${focusOn()?` <button data-a="jvFocusEnd">End focus mode</button>`:""}</div>`};
-window.JV={S:()=>S,parseWhen,parseDur,command,check,briefing,diagnostics,formal,fire,isCmd,save};
+window.JV={S:()=>S,pre:(a,q)=>(isCmd(q)&&command(a,q,false))||followUp(a,q),offer:offerFor,parseWhen,parseDur,command,check,briefing,diagnostics,formal,fire,isCmd,save};
 }catch(e){try{console.error("jv layer",e)}catch(x){}}})();
 </script>
 <script>
@@ -4361,7 +4402,7 @@ act.careFU=()=>{S.fu=!S.fu;save();draw()};
 act.careClear=()=>{S.ep=[];S.pause=0;save();draw()};
 const _vc=V.ctl;V.ctl=function(){
  return _vc.call(V)+`<h3>Care mode</h3><div class="box"><p class="st">If you tell an assistant you’re in the hospital, having a hard time, or that something happened, they stay gentle, drop the jokes and stop the group banter for a while. They can’t call anyone or know anything you don’t tell them, and they only act while this page is open. For emergencies, call your local emergency number (911 in the US). In the US you can also call or text 988.</p><button data-a="careFU" aria-pressed="${S.fu}">Gentle check-in when you say hi again: ${S.fu?"on":"off"}</button> <button data-a="careClear">Forget care follow-ups</button></div>`};
-window.CARE={detect,S:()=>S,norm,dueCare,quiet:quietNow};
+window.CARE={detect,reply:careReply,groupBusy:()=>S.ep.some(e=>e.grp&&e.active&&now()-e.last<45*MIN),isPref:q=>{const s=trim(norm(q));return F_STOP.test(s)||F_BACK.test(s)},S:()=>S,norm,dueCare,quiet:quietNow};
 }catch(e){try{console.error("care layer",e)}catch(x){}}})();
 </script>
 <button id="inst" hidden>Install app</button>

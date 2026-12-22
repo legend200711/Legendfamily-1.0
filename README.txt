@@ -1,7 +1,7 @@
 THE LEGENDARY TWELVE - version 6: Phase 0/1 (real AI replies, optional)
 
 WITHOUT the worker, the app works exactly as before (offline answers).
-To turn on real AI replies, follow worker/README.txt, then set LLM_URL in index.html.
+To turn on real AI replies, follow worker/README.txt. Nothing in index.html needs editing.
 
 To update GitHub Pages: upload index.html and sw.js (replace the old ones), commit, close and reopen the app.
 
