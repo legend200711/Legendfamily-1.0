@@ -722,6 +722,8 @@ async function aiHttp(path,body){
  const r=await fetch(aiBase()+path,{method:body?"POST":"GET",headers:h,body:body?JSON.stringify(body):undefined,signal:AbortSignal.timeout(body?130000:20000)}),d=await r.json().catch(()=>null);
  if(r.ok&&d)return d;
  const x=Array.isArray(d)?d[0]:d,m=x&&(x.error&&x.error.message||typeof x.error==="string"&&x.error||x.message),e=aiErr(AIC.p==="bridge"&&m?m:r.status===401||r.status===403?"The key was rejected.":r.status===429?"Too many messages, or the account is out of credit.":r.status===404&&!m?"That address or model wasn’t found.":typeof m==="string"&&m?m.slice(0,200):"The service answered with error "+r.status+".");e.status=r.status;throw e}
+/* models that can't hold a text chat, so they are left out of the list */
+const AINOT=/embed|tts|whisper|speech|image|audio|realtime|transcri|moderation|dall-e|sora|veo|imagen|lyria|aqa|live|robotics|antigravity|deep-research|computer-use|guard/i;
 const aiPlain=new Set();
 async function aiCall(kind,system,user){
  if(AIC.p==="bridge")return aiHttp("",{kind,system,user});
@@ -763,7 +765,7 @@ act.aiSave=async()=>{const say=m=>{AIC.msg=m;draw()};let ok=!!AIP[AIC.p].url;
  if(/[^\x21-\x7e]/.test(key))return say("That key has a space or a character that doesn’t belong. Copy it again.");
  AIC.pass=key;AIC.at=AIC.p+" "+aiBase();SAMPLE=null;say("Testing…");
  try{
-  if(AIC.p!=="bridge"&&!AIC.model){const d=await aiHttp("/models");AIC.models=(d.data||[]).map(m=>String(m.id).replace(/^models\//,"")).sort();AIC.key="";return say(AIC.models.length?"The key works. Pick a model, then tap Connect. The service’s website says which are best for chat.":"This service didn’t list its models. Type a model name.")}
+  if(AIC.p!=="bridge"&&!AIC.model){const d=await aiHttp("/models");const L=(d.data||[]).map(m=>String(m.id).replace(/^models\//,"")).sort(),C=L.filter(m=>!AINOT.test(m)&&(AIC.p!=="gemini"||/^gemini/.test(m)));AIC.models=C.length?C:L;AIC.key="";const g=AIC.p==="gemini"&&(C.includes("gemini-flash-latest")?"gemini-flash-latest":C.filter(m=>/^gemini-[\d.]+-flash$/.test(m)).pop());if(g){AIC.model=g;return say("The key works. I picked "+g+", a good one for chat. Tap Connect.")}return say(AIC.models.length?"The key works. Pick a model, then tap Connect. The service’s website says which are best for chat.":"This service didn’t list its models. Type a model name.")}
   const o=await aiCall("chat","You are testing a connection. Set reply to a short hello, facts and lookup to empty lists and taught to null.","Hello");if(!o||typeof o.reply!=="string")throw aiErr("That model didn’t answer in the right format. Try another.");
   br.legend.hist.forEach(m=>m.p=1);sv("b:legend",br.legend); /* may quote the private profile, so it is never sent */
   AIC.key="";aiLive=AIC.p;SAMPLE=LLM;aiOK();say(aiSaveCfg()?"":"Connected, but this browser won’t remember it.")
